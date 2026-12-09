@@ -4,7 +4,7 @@
       "binary": {
         "arguments": [
           "--background-index",
-          "--compile-commands-dir=build",
+          "--compile-commands-dir=firmware/build",
           "--query-driver=/nix/store/*-xtensa-esp-elf-esp-idf-v5.5.2/bin/xtensa-esp32s3-elf-gcc"
         ]
       }

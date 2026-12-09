@@ -59,8 +59,8 @@
             settings.excludes = [
               "*.lock"
               ".git/**"
-              "build/**"
-              "managed_components/**"
+              "firmware/build/**"
+              "firmware/managed_components/**"
             ];
           };
 

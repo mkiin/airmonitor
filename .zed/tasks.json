@@ -2,16 +2,19 @@
   {
     "label": "idf build",
     "command": "idf.py",
+    "cwd": "$ZED_WORKTREE_ROOT/firmware",
     "args": ["build"]
   },
   {
     "label": "idf flash",
     "command": "idf.py",
+    "cwd": "$ZED_WORKTREE_ROOT/firmware",
     "args": ["flash"]
   },
   {
     "label": "idf monitor",
     "command": "idf.py",
+    "cwd": "$ZED_WORKTREE_ROOT/firmware",
     "args": ["monitor"]
   }
 ]
