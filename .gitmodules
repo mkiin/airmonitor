@@ -1,0 +1,3 @@
+[submodule "firmware/third_party/eava-rtos-framework"]
+	path = firmware/third_party/eava-rtos-framework
+	url = https://github.com/bishi-eava/eava-rtos-framework.git
