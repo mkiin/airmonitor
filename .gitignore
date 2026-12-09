@@ -1,4 +1,7 @@
 build/
+dist/
+node_modules/
+*.sqlite*
 .cache/
 .venv/
 sdkconfig

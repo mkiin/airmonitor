@@ -1,0 +1,34 @@
+{
+  "name": "airmonitor-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:backend": "node --watch backend/src/index.ts",
+    "dev:frontend": "vite",
+    "build:frontend": "vite build",
+    "build:backend": "rolldown -c rolldown.config.ts",
+    "build": "pnpm build:frontend && pnpm build:backend",
+    "start": "node dist/server.mjs",
+    "routes": "hono routes --plain backend/src/app.ts",
+    "lint": "oxlint --type-aware --type-check",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@hono/cli": "^1.0.0",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "rolldown": "^1.4.0",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

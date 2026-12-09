@@ -1,0 +1,6 @@
+blockExoticSubdeps: true
+minimumReleaseAgeExclude:
+  - hono@5.0.0
+  - "@hono/cli@1.0.0"
+allowBuilds:
+  esbuild: false
