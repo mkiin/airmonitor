@@ -47,12 +47,12 @@
             programs = {
               nixfmt.enable = true;
 
-              "clang-format" = {
+              clang-format = {
                 enable = true;
                 package = pkgs.clang-tools;
               };
             };
-            settings.formatter."clang-format".options = [
+            settings.formatter.clang-format.options = [
               "--style=file"
             ];
 
