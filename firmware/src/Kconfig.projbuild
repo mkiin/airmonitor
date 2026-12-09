@@ -1,0 +1,6 @@
+menu "Air monitor"
+    config AIRMONITOR_SEND_INTERVAL_SECONDS
+        int "UART send interval (seconds)"
+        range 5 86400
+        default 300
+endmenu
