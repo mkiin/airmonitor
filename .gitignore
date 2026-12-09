@@ -4,3 +4,4 @@ build/
 sdkconfig
 sdkconfig.old
 sdkconfig.secrets
+.pre-commit-config.yaml
