@@ -59,13 +59,13 @@
       <div class="section-heading"><h2 id="startup-title">1. 起動時：周期測定を停止して再開</h2><p><code>env_measure_init()</code> から呼ばれる順番。停止コマンド直後の500 ms待機は、vendor 関数が戻る前に実行されます。</p></div>
       <div id="startup-diagram" class="diagram" role="img" aria-label="起動時のシーケンス図"></div>
       <p class="note"><strong>待機の所在：</strong> <code>scd4x_stop_periodic_measurement()</code> → <code>sensirion_i2c_hal_sleep_usec(500000)</code> → <code>vTaskDelay()</code>。停止完了の通知をセンサーから受けているわけではありません。</p>
-      <p class="sources">該当コード：<a href="../components/env_measure/env_measure.c">env_measure.c</a> ／ <a href="../components/scd4x/vendor/scd4x_i2c.c">scd4x_i2c.c</a> ／ <a href="../components/scd4x/sensirion_i2c_hal_espidf.c">sensirion_i2c_hal_espidf.c</a></p>
+      <p class="sources">該当コード：<a href="../firmware/src/env_measure.c">env_measure.c</a> ／ <a href="../components/scd4x/vendor/scd4x_i2c.c">scd4x_i2c.c</a> ／ <a href="../components/scd4x/sensirion_i2c_hal_espidf.c">sensirion_i2c_hal_espidf.c</a></p>
     </section>
     <section aria-labelledby="measurement-title">
       <div class="section-heading"><h2 id="measurement-title">2. 動作中：約5秒ごとに準備確認・読み取り</h2><p><code>env_measure_run()</code> の1回分。NOT_READY なら値の読み取りをせず、次の周期まで進みます。</p></div>
       <div id="measurement-diagram" class="diagram" role="img" aria-label="測定時のシーケンス図"></div>
       <p class="note"><strong>待機の所在：</strong> 5秒周期は <code>env_measure_run()</code> 側。準備確認と測定値取得の各1 msは vendor 関数から HAL の <code>sleep_usec()</code> を呼びます。HAL はそこで <code>vTaskDelay()</code> を実行します。</p>
-      <p class="sources">該当コード：<a href="../components/scd4x/scd4x_driver.c">scd4x_driver.c</a> ／ <a href="../components/scd4x/vendor/sensirion_i2c.c">sensirion_i2c.c</a> ／ <a href="../components/scd4x/vendor/scd4x_i2c.c">scd4x_i2c.c</a></p>
+      <p class="sources">該当コード：<a href="../firmware/src/scd4x_driver.c">scd4x_driver.c</a> ／ <a href="../components/scd4x/vendor/sensirion_i2c.c">sensirion_i2c.c</a> ／ <a href="../components/scd4x/vendor/scd4x_i2c.c">scd4x_i2c.c</a></p>
     </section>
   </main>
   <footer>この図は現行コードの説明です。以前議論した通知型の対策案は含めていません。</footer>
