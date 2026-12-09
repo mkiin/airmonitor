@@ -126,7 +126,7 @@ static erf_state_t activate_sensor(erf_msg_t *msg)
 
 static bool print_csv(const scd4x_measurement_t *reading)
 {
-    return printf("SCD41,%.0f,%.2f,%.2f\n", reading->co2, reading->temperature, reading->humidity) >= 0;
+    return printf("%.0f,%.2f,%.2f\n", reading->co2, reading->temperature, reading->humidity) >= 0;
 }
 
 static erf_state_t report_measurement(erf_msg_t *msg)
