@@ -1,5 +1,13 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
 import app from "./app.ts";
+
+const staticDir = process.env.STATIC_DIR ?? fileURLToPath(new URL("./public", import.meta.url));
+if (existsSync(staticDir)) {
+  app.use("*", serveStatic({ root: staticDir }));
+}
 
 const port = Number(process.env.PORT ?? 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65_535) {

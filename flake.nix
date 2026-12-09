@@ -72,6 +72,45 @@
             };
           };
 
+          packages = {
+            web = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+              pname = "airmonitor-web";
+              version = "0.1.0";
+              src = ./web;
+
+              nativeBuildInputs = [
+                pkgs.nodejs-slim_24
+                pkgs.pnpmConfigHook
+                pkgs.pnpm
+                pkgs.makeBinaryWrapper
+              ];
+
+              pnpmDeps = pkgs.fetchPnpmDeps {
+                inherit (finalAttrs) pname version src;
+                fetcherVersion = 2;
+                hash = "sha256-STAApbDZGeT2NEJfxDiGZ1lzfpLyQef5YGxe+6FNkYU=";
+              };
+
+              buildPhase = ''
+                runHook preBuild
+                pnpm build
+                runHook postBuild
+              '';
+
+              installPhase = ''
+                runHook preInstall
+                mkdir -p $out/lib/airmonitor-web $out/bin
+                cp -r dist/server.mjs dist/public $out/lib/airmonitor-web/
+                makeWrapper ${pkgs.lib.getExe pkgs.nodejs-slim_24} $out/bin/airmonitor-web \
+                  --add-flags "$out/lib/airmonitor-web/server.mjs"
+                runHook postInstall
+              '';
+
+              meta.mainProgram = "airmonitor-web";
+            });
+            default = config.packages.web;
+          };
+
           devShells.default = pkgs.mkShell {
             name = "airmonitor";
 
