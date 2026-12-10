@@ -11,7 +11,10 @@ describe("API security controls", () => {
     expect(res.headers.get("cross-origin-resource-policy")).toBe("same-origin");
 
     const csp = res.headers.get("content-security-policy") ?? "";
-    expect(csp).toContain("script-src 'self'");
+    expect(csp.split(/;\s*/)).toContain("default-src 'self'");
+    expect(csp).not.toContain("script-src");
+    expect(csp).not.toContain("style-src");
+    expect(csp).not.toContain("connect-src");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain("unsafe-inline");
     expect(await res.json()).toEqual({ status: "ok" });
