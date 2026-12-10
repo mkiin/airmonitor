@@ -6,12 +6,12 @@ import app from "./app.ts";
 
 const staticDir = process.env.STATIC_DIR ?? fileURLToPath(new URL("./public", import.meta.url));
 if (existsSync(staticDir)) {
-  app.use("*", serveStatic({ root: staticDir }));
+  app.use(serveStatic({ root: staticDir }));
 }
 
 const port = Number(process.env.PORT ?? 3000);
 if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-  throw new RangeError(`Invalid PORT: ${String(process.env.PORT)}`);
+  throw new RangeError(`Invalid PORT: ${process.env.PORT}`);
 }
 const hostname = process.env.HOST ?? "127.0.0.1";
 
@@ -23,7 +23,6 @@ serve(
     serverOptions: {
       headersTimeout: 10_000,
       requestTimeout: 15_000,
-      keepAliveTimeout: 5_000,
       maxHeaderSize: 8192,
     },
   },
