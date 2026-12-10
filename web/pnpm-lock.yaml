@@ -14,6 +14,9 @@ importers:
       '@solidjs/web':
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
+      '@solidports/recharts':
+        specifier: ^0.1.1
+        version: 0.1.1(@solidjs/signals@2.0.5)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       hono:
         specifier: ^5.0.0
         version: 5.0.0
@@ -556,6 +559,14 @@ packages:
     engines: {node: '>=22.12.0'}
     peerDependencies:
       solid-js: ^2.0.5
+
+  '@solidports/recharts@0.1.1':
+    resolution: {integrity: sha512-kkHB1GTYXPZwjyUT+Kyn94sXFDgC7Vs2e+UgJkpk12BobcUzWBuuba5GZ1S8WdveP83CoL5acwFjwkjQNCEcOg==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@solidjs/signals': ^2.0.0-rc.13
+      '@solidjs/web': ^2.0.0-rc.13
+      solid-js: ^2.0.0-rc.13
 
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
@@ -1248,6 +1259,12 @@ snapshots:
       csstype: 3.2.4
       seroval: 1.9.0
       seroval-plugins: 1.9.0(seroval@1.9.0)
+      solid-js: 2.0.5
+
+  '@solidports/recharts@0.1.1(@solidjs/signals@2.0.5)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
+    dependencies:
+      '@solidjs/signals': 2.0.5
+      '@solidjs/web': 2.0.5(solid-js@2.0.5)
       solid-js: 2.0.5
 
   '@tybys/wasm-util@0.10.5':
