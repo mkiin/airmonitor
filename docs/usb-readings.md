@@ -1,6 +1,6 @@
-# USBシリアルで受け取った測定値をSQLiteに保存する
+# USBシリアルの測定値をSQLiteに保存する
 
-ESP32-S3を1台、Webサーバーと同じLinuxホストに接続する。収集用の常駐プロセス `airmonitor-collect` がCSVを1行受信するたびに、CO₂・温度・湿度をまとめて `readings` に1行追加する。Webの再起動中も収集を続けられ、USBを抜いても保存済みの履歴を閲覧できる。
+ESP32-S3をWebサーバーが動くLinuxホストにUSBで接続し、収集用の `airmonitor-collect` を1プロセスだけ起動する。Webと別のプロセスなので、Webの再起動中も収集でき、USBを抜いても過去の履歴を閲覧できる。
 
 ```mermaid
 flowchart LR
@@ -11,67 +11,45 @@ flowchart LR
     W -->|JSON| B[ブラウザ]
 ```
 
-## 測定値はマイコンから届く
+## 実機を使わずに試す
 
-[センサータスク](../firmware/src/sensor_task.c) は初回の測定が完了すると結果を出力し、その後は[既定で300秒ごと](../firmware/src/Kconfig.projbuild)に出力する。ホストはポートを開いたまま受信を待つ。ポーリングや送信要求は不要。
-
-たとえば次の1行をホストのUnix時刻 `1797247802` 秒に受け取ったとする。
-
-```text
-620,23.45,48.30
-```
-
-| measured_at | co2 (ppm) | temperature (°C) | humidity (%RH) |
-| ---: | ---: | ---: | ---: |
-| 1797247802 | 620 | 23.45 | 48.30 |
-
-CSVに測定時刻や連番は含まれない。改行を受け取った時点の `Math.floor(Date.now() / 1000)` を測定時刻の近似として使う。5分単位に丸めず、DBのロック待ちでも時刻を取り直さない。ホストの時刻同期が前提になる。
-
-## USBから標準入力へ
-
-ホストのsystemdで収集用サービスを1つ起動する。接続先は `SERIAL_DEVICE` に `/dev/serial/by-id/…` の絶対パスを指定する。接続順で変わる `ttyACM0` などの番号や、最初に見つけたポートには依存しない。
-
-起動スクリプトの案を示す。[ファームのコンソール設定](../firmware/sdkconfig.defaults) に合わせて、同じファイル記述子で[通信条件を設定](https://man7.org/linux/man-pages/man1/stty.1.html)し、収集プロセスに引き継ぐ。
+リポジトリのルートから次を実行する。テスト用の一時DBに1件だけ保存され、先頭のログ行に対して標準エラーに `invalid` が1回出る。
 
 ```sh
-set -eu
-exec < "${SERIAL_DEVICE:?}"
-stty 115200 raw -echo cs8 -parenb -cstopb -crtscts clocal min 1 time 0
-exec airmonitor-collect
+nix build .#web
+export DB_PATH="$(mktemp -d)/airmonitor.sqlite"
+unset SERIAL_DEVICE
+printf 'boot\n620,23.45,48.30\r\n' | ./result/bin/airmonitor-collect
+./result/bin/airmonitor-web
 ```
 
-Node.js側は[標準入力](https://nodejs.org/docs/latest-v24.x/api/process.html#processstdin)を読む。開発時はファイルや擬似端末でも試せる。シリアル用のネイティブ依存は増やさない。
+別のターミナルで `curl http://127.0.0.1:3000/api/readings/latest` を実行し、`co2` が620、`temperature` が23.45、`humidity` が48.3であることを確認する。
 
-- LFまでバイト列を蓄積し、直前のCRを1つだけ除く。分割受信や一度に届く複数行に対応する。64バイトを超えた行は次のLFまで読み捨て、切断時の未完の行は破棄する。
-- 行全体が `^[0-9]{1,5},-?[0-9]{1,3}\.[0-9]{2},[0-9]{1,3}\.[0-9]{2}$` に一致する場合だけ数値に変換する。[ドライバーの変換式](../firmware/src/scd4x_driver.c) と小数第2位への丸めから、CO₂は0〜65535、温度は−45〜130、湿度は0〜100を受け付ける。これは出力形式の検査であり、センサー精度の保証範囲とは異なる。
-- 起動ログ、欠けた列、範囲外の値は保存しない。異常行の件数を記録し、次の行から受信を続ける。CSVだけでは、途中から読んだ行が偶然3列の有効な値になる場合を判別できない。
+## 実機での起動
 
-## SQLiteへの追記
+1. Webと収集プロセスに同じSQLiteファイルの絶対パスを `DB_PATH` で渡す。収集側は未指定や相対パスなら起動を中止する。既存の[テーブル定義](../web/backend/src/db.ts)をそのまま使う。
+2. `ls -l /dev/serial/by-id/` で対象ポートを確認し、収集側だけに `SERIAL_DEVICE` を設定する。シリアルモニターは閉じておく。実行ユーザーにはポートとDBディレクトリへのアクセス権が必要。
+3. 以下の例のデバイス名を実機のものに置き換えて実行する。[Nixの起動スクリプト](../flake.nix)が[ファームの設定](../firmware/sdkconfig.defaults)に合わせて115200 bps、8N1に設定し、同じポートを標準入力に渡す。
 
-Webと収集プロセスの `DB_PATH` に同じSQLiteファイルの絶対パスを指定する。収集プロセスは設定がなければ起動を中止し、設定があれば[既存の createDb と readings](../web/backend/src/db.ts) を使う。収集側だけが測定値を書き込む。HTTPの書き込み口やテーブルの変更は不要。
-
-```ts
-const result = db
-  .insert(readings)
-  .values({ measuredAt, co2, temperature, humidity })
-  .onConflictDoNothing({ target: readings.measuredAt })
-  .run();
+```sh
+DB_PATH=/var/lib/airmonitor/airmonitor.sqlite \
+SERIAL_DEVICE=/dev/serial/by-id/REPLACE_WITH_DEVICE_ID \
+./result/bin/airmonitor-collect
 ```
 
-- 主キーは `measured_at`。同じ秒に衝突したら[先に保存した行を残し](https://www.sqlite.org/lang_upsert.html)、`result.changes === 0` を記録する。異なる秒に同じ値が届いた場合は両方保存する。
-- 1行ずつ確定し、受信待ちの間はトランザクションを開かない。収集側のSQLite接続に短いロック待ち時間を設定する。書き込みに失敗したら対象時刻とエラーを記録し、異常終了する。
-- コミット後の次のGETから[既存の読み取り処理](../web/backend/src/repository.ts)で最新値と期間履歴を参照できる。開いている画面の自動更新は別途扱う。
+常駐させる場合はホスト側のsystemdでWebとは別のサービスを作り、`ExecStart` にパッケージの `bin/airmonitor-collect` を指定する。USB切断時のEOFやI/Oエラーではプロセスが異常終了するため、`Restart=on-failure` と `RestartSec=15s` でポートを開き直せる。停止中のデータは欠測になる。
 
-## 導入と復旧
+## 1行の扱い
 
-1. [Rolldown](../web/rolldown.config.ts) と [Nixパッケージ](../flake.nix) に収集用エントリーポイントと実行ファイルを追加する。Web単独の起動方法は維持する。
-2. ホスト側でパッケージを更新する。まず `GET /api/readings/latest` が200または空DBの404（JSONの `READING_NOT_FOUND`）を返すことを確かめる。`/api/health` だけでは測定値APIの有無を判別できない。
-3. 収集サービスに対象ポートとDBディレクトリへのアクセス権を与える。実機のCSV形式と送信間隔を確認してから有効化する。先頭に `SCD41,` が付く旧形式なら、先にファームを更新する。シリアルモニターと同時に読まない。
-4. ポートを開けない場合、EOF、入出力エラーでは異常終了し、[systemdの再起動設定](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html#Restart=)（`Restart=on-failure`、`RestartSec=15s`）で同じデバイスを開き直す。無通信時は最終保存時刻の遅れを監視する。停止中の測定値は復元できないため、欠測のまま残す。
-5. 切り戻す場合は収集サービスを停止・無効化する。保存済みの行は残し、Webから引き続き参照できるようにする。
+[ファーム](../firmware/src/sensor_task.c) は初回の測定が完了すると結果を出力し、その後は[既定で300秒ごと](../firmware/src/Kconfig.projbuild)に送信する。ホストは受信だけを行う。
 
-## 受け入れ条件
+| 入力 | [収集処理](../web/backend/src/serial.ts)の動作 |
+| --- | --- |
+| `620,23.45,48.30` | CO₂（ppm）、温度（°C）、湿度（%RH）を1行にまとめて保存する |
+| 起動ログ、列の不足、書式や値域の違反、過長行 | 標準エラーに `invalid` と出力する。保存も再送要求もせず次の行に進む |
+| 同じ秒に届いた別の正常行 | 最初に保存した行を残し、標準エラーに `duplicate` と受信秒を出力する |
+| 切断時に改行が届いていない行 | 破棄する |
 
-- 擬似端末からログ、分割したCSV、CRLF、過長行、同一秒の2行を流し、正常行だけが残る。別接続のWebから最新値と期間 `[from, to)` を確認する。
-- 実機で連続2件を受信し、CSVの温度とAPIの `temperature` が一致する。USBを抜いても履歴を読め、挿し直すと手動操作なしで次の測定値が追加される。
-- Webだけを再起動しても収集が続き、ホスト再起動後も同じDBの履歴を取得できる。
+LFとCRLFを受け付け、改行まで保持するのは最大64バイト。温度・湿度は小数点以下2桁の固定書式で、[ドライバーの変換式](../firmware/src/scd4x_driver.c)に合わせて値域を検査する。旧形式の `SCD41,` 付きCSVは `invalid` になる。
+
+CSVに測定時刻や連番は含まれない。ホストの時計を同期し、改行を処理した時点のUnix秒を `measured_at` に使う。5分単位には丸めない。保存後は[既存のGET API](../web/backend/src/app.ts)で最新値と期間履歴を取得できる。表示中の画面に反映するにはページを再読み込みする。

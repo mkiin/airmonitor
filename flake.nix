@@ -100,9 +100,20 @@
               installPhase = ''
                 runHook preInstall
                 mkdir -p $out/lib/airmonitor-web $out/bin
-                cp -r dist/server.mjs dist/public $out/lib/airmonitor-web/
+                cp -r dist/*.mjs dist/public $out/lib/airmonitor-web/
                 makeWrapper ${pkgs.lib.getExe pkgs.nodejs-slim_24} $out/bin/airmonitor-web \
                   --add-flags "$out/lib/airmonitor-web/server.mjs"
+
+                cat > "$out/bin/airmonitor-collect" <<'EOF'
+                #!${pkgs.runtimeShell}
+                set -eu
+                if [ -n "''${SERIAL_DEVICE:-}" ]; then
+                  exec < "$SERIAL_DEVICE"
+                  ${pkgs.coreutils}/bin/stty 115200 raw -echo cs8 -parenb -cstopb -crtscts clocal min 1 time 0
+                fi
+                exec ${pkgs.lib.getExe pkgs.nodejs-slim_24} "${placeholder "out"}/lib/airmonitor-web/collect.mjs"
+                EOF
+                chmod +x "$out/bin/airmonitor-collect"
                 runHook postInstall
               '';
 
