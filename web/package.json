@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev:backend": "node --watch backend/src/index.ts",
+    "dev:demo": "node backend/src/demo.ts && DB_PATH=./demo.sqlite pnpm dev:backend",
     "dev:frontend": "vite",
     "build:frontend": "vite build",
     "build:backend": "rolldown -c rolldown.config.ts",
