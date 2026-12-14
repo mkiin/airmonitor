@@ -6,7 +6,6 @@ import { except } from "hono/combine";
 import app, { type Bindings } from "./app.ts";
 import { createDb } from "./db.ts";
 import { createReadingsRepository } from "./repository.ts";
-import { createReadingsService } from "./service.ts";
 
 const staticDir = process.env.STATIC_DIR ?? fileURLToPath(new URL("./public", import.meta.url));
 if (existsSync(staticDir)) {
@@ -19,8 +18,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65_535) {
 }
 const hostname = process.env.HOST ?? "127.0.0.1";
 const db = createDb(process.env.DB_PATH ?? "./airmonitor.sqlite");
-const repository = createReadingsRepository(db);
-const bindings: Bindings = { readings: createReadingsService(repository) };
+const bindings: Bindings = { readings: createReadingsRepository(db) };
 
 serve(
   {

@@ -15,6 +15,12 @@ export const InvalidRange = {
   message: "Expected from and to in Unix seconds with from < to",
 } as const;
 
+export const ReadingNotFound = {
+  kind: "notFound",
+  code: "READING_NOT_FOUND",
+  message: "No readings found",
+} as const;
+
 export const UnsupportedMethod = {
   kind: "unsupportedMethod",
   code: "METHOD_NOT_ALLOWED",

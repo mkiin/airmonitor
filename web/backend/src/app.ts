@@ -9,12 +9,13 @@ import {
   failureResponse,
   InvalidRange,
   onError,
+  ReadingNotFound,
   RouteNotFound,
   UnsupportedMethod,
 } from "./errors.ts";
-import type { ReadingsService } from "./service.ts";
+import type { ReadingsRepository } from "./repository.ts";
 
-export type Bindings = { readings: ReadingsService };
+export type Bindings = { readings: ReadingsRepository };
 
 const allowedMethods = ["GET"];
 
@@ -59,9 +60,9 @@ const routes = app
   .basePath("/api")
   .get("/health", (c) => c.json({ status: "ok" }, 200))
   .get("/readings/latest", (c) => {
-    const result = c.env.readings.getLatest();
-    if (!result.ok) return failureResponse(c, result.error);
-    return c.json(result.value, 200);
+    const reading = c.env.readings.findLatest();
+    if (reading === undefined) return failureResponse(c, ReadingNotFound);
+    return c.json(reading, 200);
   })
   .get(
     "/readings",
@@ -70,7 +71,7 @@ const routes = app
     }),
     (c) => {
       const { from, to } = c.req.valid("query");
-      return c.json(c.env.readings.getByRange(from, to), 200);
+      return c.json(c.env.readings.findByRange(from, to), 200);
     },
   );
 

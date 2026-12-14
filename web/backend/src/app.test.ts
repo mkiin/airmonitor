@@ -2,14 +2,13 @@ import type { hc, InferResponseType } from "hono/client";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import app, { type AppType, type Bindings } from "./app.ts";
 import type { Reading, ReadingsRepository } from "./repository.ts";
-import { createReadingsService } from "./service.ts";
 
 function setup() {
   const repository = {
     findLatest: vi.fn<ReadingsRepository["findLatest"]>(() => undefined),
     findByRange: vi.fn<ReadingsRepository["findByRange"]>(() => []),
   };
-  const bindings: Bindings = { readings: createReadingsService(repository) };
+  const bindings: Bindings = { readings: repository };
   return { repository, bindings };
 }
 
