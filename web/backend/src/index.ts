@@ -2,13 +2,14 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { except } from "hono/combine";
 import app, { type Bindings } from "./app.ts";
 import { createDb } from "./db.ts";
 import { createReadingsRepository } from "./repository.ts";
 
 const staticDir = process.env.STATIC_DIR ?? fileURLToPath(new URL("./public", import.meta.url));
 if (existsSync(staticDir)) {
-  app.use(serveStatic({ root: staticDir }));
+  app.use(except("/api/*", serveStatic({ root: staticDir })));
 }
 
 const port = Number(process.env.PORT ?? 3000);

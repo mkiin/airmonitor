@@ -1,5 +1,5 @@
 import { vValidator } from "@hono/valibot-validator";
-import { type Context, Hono } from "hono";
+import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { csrf } from "hono/csrf";
 import { methodNotAllowed } from "hono/method-not-allowed";
@@ -10,9 +10,11 @@ import type { ReadingsRepository } from "./repository.ts";
 
 export type Bindings = { readings: ReadingsRepository };
 
-const unixSeconds = v.pipe(v.string(), v.digits(), v.toNumber(), v.safeInteger());
-const rangeQuery = v.pipe(
-  v.object({ from: unixSeconds, to: unixSeconds }),
+const allowedMethods = ["GET"];
+
+const UnixSecondsSchema = v.pipe(v.string(), v.digits(), v.toNumber(), v.safeInteger());
+const GetReadingsQuerySchema = v.pipe(
+  v.object({ from: UnixSecondsSchema, to: UnixSecondsSchema }),
   v.check(({ from, to }) => from < to),
 );
 
@@ -32,16 +34,17 @@ app.use(
     },
   }),
 );
-const requestGuards = [bodyLimit({ maxSize: 16 * 1024 }), csrf()] as const;
-const getOnly = (c: Context) => c.body(null, 405, { Allow: "GET" });
-app.use("/api/*", methodNotAllowed({ app, onMethodNotAllowed: getOnly }));
-app.get(
-  "/api/*",
-  // Hono dispatches HEAD to GET handlers, so reject it before querying the repository.
-  (c, next) => (c.req.method === "HEAD" ? getOnly(c) : next()),
-  ...requestGuards,
-  timeout(5000),
-);
+
+app.use("/api/*", async (c, next) => {
+  if (!allowedMethods.includes(c.req.method)) {
+    return c.body(null, 405, { Allow: allowedMethods.join(", ") });
+  }
+  await next();
+});
+app.use(bodyLimit({ maxSize: 16 * 1024 }));
+app.use(csrf());
+app.use("/api/*", methodNotAllowed({ app }));
+app.use("/api/*", timeout(5000));
 
 const routes = app
   .basePath("/api")
@@ -49,7 +52,7 @@ const routes = app
   .get("/readings/latest", (c) => c.json(c.env.readings.findLatest() ?? null))
   .get(
     "/readings",
-    vValidator("query", rangeQuery, (result, c) => {
+    vValidator("query", GetReadingsQuerySchema, (result, c) => {
       if (!result.success) {
         return c.json({ error: "Expected from and to in Unix seconds with from < to" }, 400);
       }
@@ -59,10 +62,6 @@ const routes = app
       return c.json(c.env.readings.findByRange(from, to));
     },
   );
-
-// Let methodNotAllowed handle unmatched methods before the static file middleware.
-app.use("/api/*", async (c) => c.notFound());
-app.use("*", ...requestGuards);
 
 export type AppType = typeof routes;
 export default app;

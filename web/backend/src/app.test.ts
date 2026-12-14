@@ -45,11 +45,17 @@ describe("API security controls", () => {
     }
   });
 
-  it.each(["HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"])(
+  it.each(["HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE", "QUERY"])(
     "rejects %s under /api",
     async (method) => {
       const bindings = createBindings();
-      for (const path of ["/api", "/api/health", "/api/readings", "/api/readings/latest"]) {
+      for (const path of [
+        "/api",
+        "/api/health",
+        "/api/readings",
+        "/api/readings/latest",
+        "/api/unknown",
+      ]) {
         const res = await app.request(path, { method }, bindings);
         expect(res.status).toBe(405);
         expect(res.headers.get("allow")).toBe("GET");
