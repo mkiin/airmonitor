@@ -1,7 +1,7 @@
 import { and, desc, gte, lt } from "drizzle-orm";
 import { type Db, readings } from "./db.ts";
 
-type Reading = typeof readings.$inferSelect;
+export type Reading = typeof readings.$inferSelect;
 
 export type ReadingsRepository = {
   findLatest(): Reading | undefined;

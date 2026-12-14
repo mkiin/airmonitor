@@ -2,13 +2,19 @@ import { vValidator } from "@hono/valibot-validator";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { csrf } from "hono/csrf";
-import { methodNotAllowed } from "hono/method-not-allowed";
 import { secureHeaders } from "hono/secure-headers";
 import { timeout } from "hono/timeout";
 import * as v from "valibot";
-import type { ReadingsRepository } from "./repository.ts";
+import {
+  failureResponse,
+  InvalidRange,
+  onError,
+  RouteNotFound,
+  UnsupportedMethod,
+} from "./errors.ts";
+import type { ReadingsService } from "./service.ts";
 
-export type Bindings = { readings: ReadingsRepository };
+export type Bindings = { readings: ReadingsService };
 
 const allowedMethods = ["GET"];
 
@@ -19,6 +25,9 @@ const GetReadingsQuerySchema = v.pipe(
 );
 
 const app = new Hono<{ Bindings: Bindings }>();
+
+app.onError(onError);
+app.notFound((c) => failureResponse(c, RouteNotFound));
 
 app.use(
   "*",
@@ -37,29 +46,31 @@ app.use(
 
 app.use("/api/*", async (c, next) => {
   if (!allowedMethods.includes(c.req.method)) {
-    return c.body(null, 405, { Allow: allowedMethods.join(", ") });
+    c.header("Allow", allowedMethods.join(", "));
+    return failureResponse(c, UnsupportedMethod);
   }
   await next();
 });
 app.use(bodyLimit({ maxSize: 16 * 1024 }));
 app.use(csrf());
-app.use("/api/*", methodNotAllowed({ app }));
 app.use("/api/*", timeout(5000));
 
 const routes = app
   .basePath("/api")
-  .get("/health", (c) => c.json({ status: "ok" }))
-  .get("/readings/latest", (c) => c.json(c.env.readings.findLatest() ?? null))
+  .get("/health", (c) => c.json({ status: "ok" }, 200))
+  .get("/readings/latest", (c) => {
+    const result = c.env.readings.getLatest();
+    if (!result.ok) return failureResponse(c, result.error);
+    return c.json(result.value, 200);
+  })
   .get(
     "/readings",
     vValidator("query", GetReadingsQuerySchema, (result, c) => {
-      if (!result.success) {
-        return c.json({ error: "Expected from and to in Unix seconds with from < to" }, 400);
-      }
+      if (!result.success) return failureResponse(c, InvalidRange);
     }),
     (c) => {
       const { from, to } = c.req.valid("query");
-      return c.json(c.env.readings.findByRange(from, to));
+      return c.json(c.env.readings.getByRange(from, to), 200);
     },
   );
 

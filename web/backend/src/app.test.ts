@@ -1,14 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
-import app from "./app.ts";
-import type { ReadingsRepository } from "./repository.ts";
+import type { hc, InferResponseType } from "hono/client";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import app, { type AppType, type Bindings } from "./app.ts";
+import type { Reading, ReadingsRepository } from "./repository.ts";
+import { createReadingsService } from "./service.ts";
 
-function createBindings() {
-  return {
-    readings: {
-      findLatest: vi.fn<ReadingsRepository["findLatest"]>(() => undefined),
-      findByRange: vi.fn<ReadingsRepository["findByRange"]>(() => []),
-    },
+function setup() {
+  const repository = {
+    findLatest: vi.fn<ReadingsRepository["findLatest"]>(() => undefined),
+    findByRange: vi.fn<ReadingsRepository["findByRange"]>(() => []),
   };
+  const bindings: Bindings = { readings: createReadingsService(repository) };
+  return { repository, bindings };
 }
 
 describe("API security controls", () => {
@@ -48,7 +50,7 @@ describe("API security controls", () => {
   it.each(["HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE", "QUERY"])(
     "rejects %s under /api",
     async (method) => {
-      const bindings = createBindings();
+      const { bindings, repository } = setup();
       for (const path of [
         "/api",
         "/api/health",
@@ -60,14 +62,17 @@ describe("API security controls", () => {
         expect(res.status).toBe(405);
         expect(res.headers.get("allow")).toBe("GET");
       }
-      expect(bindings.readings.findLatest).not.toHaveBeenCalled();
-      expect(bindings.readings.findByRange).not.toHaveBeenCalled();
+      expect(repository.findLatest).not.toHaveBeenCalled();
+      expect(repository.findByRange).not.toHaveBeenCalled();
     },
   );
 
   it("returns 404 for unknown GET routes under /api", async () => {
     const res = await app.request("/api/unknown");
     expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({
+      error: { code: "ROUTE_NOT_FOUND", message: "Route not found" },
+    });
   });
 
   it("rejects form posts to the API before reading the body", async () => {
@@ -78,6 +83,9 @@ describe("API security controls", () => {
     });
     expect(res.status).toBe(405);
     expect(res.headers.get("allow")).toBe("GET");
+    expect(await res.json()).toEqual({
+      error: { code: "METHOD_NOT_ALLOWED", message: "Method not allowed" },
+    });
   });
 
   it.each([
@@ -94,6 +102,7 @@ describe("API security controls", () => {
       body: "a=1",
     });
     expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: { code: "HTTP_ERROR", message: "Forbidden" } });
   });
 
   it("rejects oversized request bodies with 413", async () => {
@@ -102,29 +111,39 @@ describe("API security controls", () => {
       body: "x".repeat(16 * 1024 + 1),
     });
     expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({
+      error: { code: "HTTP_ERROR", message: "Payload Too Large" },
+    });
   });
 });
 
 describe("Readings API", () => {
-  it("returns null and an empty history before the first measurement", async () => {
-    const bindings = createBindings();
-    const latest = await app.request("/api/readings/latest", {}, bindings);
-    const history = await app.request("/api/readings?from=0&to=600", {}, bindings);
-    expect(await latest.json()).toBeNull();
+  it("returns 404 when there is no latest reading", async () => {
+    const latest = await app.request("/api/readings/latest", {}, setup().bindings);
+    expect(latest.status).toBe(404);
+    expect(await latest.json()).toEqual({
+      error: { code: "READING_NOT_FOUND", message: "No readings found" },
+    });
+  });
+
+  it("returns an empty array when the range has no readings", async () => {
+    const history = await app.request("/api/readings?from=0&to=600", {}, setup().bindings);
+    expect(history.status).toBe(200);
     expect(await history.json()).toEqual([]);
   });
 
   it("uses the injected repository and passes the range in Unix seconds", async () => {
-    const bindings = createBindings();
+    const { bindings, repository } = setup();
     const row = { measuredAt: 300, co2: 620, temperature: 23.45, humidity: 48.3 };
-    bindings.readings.findLatest.mockReturnValue(row);
-    bindings.readings.findByRange.mockReturnValue([row]);
+    repository.findLatest.mockReturnValue(row);
+    repository.findByRange.mockReturnValue([row]);
 
     const latest = await app.request("/api/readings/latest", {}, bindings);
     const history = await app.request("/api/readings?from=300&to=600", {}, bindings);
+    expect(latest.status).toBe(200);
     expect(await latest.json()).toEqual(row);
     expect(await history.json()).toEqual([row]);
-    expect(bindings.readings.findByRange).toHaveBeenCalledWith(300, 600);
+    expect(repository.findByRange).toHaveBeenCalledWith(300, 600);
   });
 
   it.each([
@@ -139,9 +158,46 @@ describe("Readings API", () => {
     "from=2&to=1",
     "from=1&to=9007199254740992",
   ])("rejects an invalid time range (%s)", async (query) => {
-    const bindings = createBindings();
+    const { bindings, repository } = setup();
     const res = await app.request(`/api/readings?${query}`, {}, bindings);
     expect(res.status).toBe(400);
-    expect(bindings.readings.findByRange).not.toHaveBeenCalled();
+    expect(await res.json()).toEqual({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Expected from and to in Unix seconds with from < to",
+      },
+    });
+    expect(repository.findByRange).not.toHaveBeenCalled();
+  });
+
+  it("logs unexpected errors without returning database details", async ({ onTestFinished }) => {
+    const { bindings, repository } = setup();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    onTestFinished(() => log.mockRestore());
+    const error = new Error("SQLite failed at /private/airmonitor.sqlite");
+    repository.findLatest.mockImplementation(() => {
+      throw error;
+    });
+
+    const res = await app.request("/api/readings/latest", {}, bindings);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({
+      error: { code: "INTERNAL_ERROR", message: "Internal server error" },
+    });
+    expect(log).toHaveBeenCalledWith(error);
+  });
+
+  it("preserves success and failure types in the RPC client", () => {
+    type Readings = ReturnType<typeof hc<AppType>>["api"]["readings"];
+    type Latest = Readings["latest"]["$get"];
+    type History = Readings["$get"];
+    expectTypeOf<InferResponseType<Latest, 200>>().toEqualTypeOf<Reading>();
+    expectTypeOf<InferResponseType<Latest, 404>>().toEqualTypeOf<{
+      error: { code: "READING_NOT_FOUND"; message: string };
+    }>();
+    expectTypeOf<InferResponseType<History, 200>>().toEqualTypeOf<Reading[]>();
+    expectTypeOf<InferResponseType<History, 400>>().toEqualTypeOf<{
+      error: { code: "VALIDATION_ERROR"; message: string };
+    }>();
   });
 });
