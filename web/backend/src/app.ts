@@ -7,9 +7,7 @@ import { timeout } from "hono/timeout";
 import * as v from "valibot";
 import {
   errorBody,
-  fail,
   failureResponse,
-  type FailureResponse,
   InvalidInput,
   onError,
   ReadingNotFound,
@@ -67,15 +65,11 @@ const routes = app
   })
   .get(
     "/readings",
-    vValidator(
-      "query",
-      GetReadingsQuerySchema,
-      (result): void | FailureResponse<typeof InvalidInput> => {
-        if (!result.success) {
-          throw fail(InvalidInput, result.issues[0]?.message);
-        }
-      },
-    ),
+    vValidator("query", GetReadingsQuerySchema, (result, c) => {
+      if (!result.success) {
+        return failureResponse(c, InvalidInput, result.issues[0]?.message);
+      }
+    }),
     (c) => {
       const { from, to } = c.req.valid("query");
       return c.json(c.env.readings.findByRange(from, to), 200);

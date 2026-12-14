@@ -27,23 +27,6 @@ export const UnsupportedMethod = {
   message: "Method not allowed",
 } as const;
 
-type Failure = typeof InvalidInput | typeof ReadingNotFound | typeof UnsupportedMethod;
-
-class ApiError extends Error {
-  readonly kind: Failure["kind"];
-  readonly code: Failure["code"];
-
-  constructor(failure: Failure, message?: string) {
-    super(message ?? failure.message);
-    this.kind = failure.kind;
-    this.code = failure.code;
-  }
-}
-
-export function fail(failure: Failure, message?: string) {
-  return new ApiError(failure, message);
-}
-
 export function errorBody<Code extends string>(code: Code, message: string) {
   return { error: { code, message } };
 }
@@ -51,19 +34,12 @@ export function errorBody<Code extends string>(code: Code, message: string) {
 export function failureResponse<Kind extends keyof typeof statusByKind, Code extends string>(
   c: Context,
   failure: { kind: Kind; code: Code; message: string },
+  message = failure.message,
 ) {
-  return c.json(errorBody(failure.code, failure.message), statusByKind[failure.kind]);
+  return c.json(errorBody(failure.code, message), statusByKind[failure.kind]);
 }
 
-// Hono RPC cannot infer responses produced by onError from a thrown exception.
-export type FailureResponse<F extends Failure> = ReturnType<
-  typeof failureResponse<F["kind"], F["code"]>
->;
-
 export const onError: ErrorHandler = (error, c) => {
-  if (error instanceof ApiError) {
-    return failureResponse(c, error);
-  }
   if (error instanceof HTTPException) {
     const message = STATUS_CODES[error.status] ?? "Request failed";
     return c.json(errorBody("HTTP_ERROR", message), error.status);
