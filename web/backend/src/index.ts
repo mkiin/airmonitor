@@ -2,11 +2,14 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
-import app from "./app.ts";
+import { except } from "hono/combine";
+import app, { type Bindings } from "./app.ts";
+import { createDb } from "./db.ts";
+import { createReadingsRepository } from "./repository.ts";
 
 const staticDir = process.env.STATIC_DIR ?? fileURLToPath(new URL("./public", import.meta.url));
 if (existsSync(staticDir)) {
-  app.use(serveStatic({ root: staticDir }));
+  app.use(except("/api/*", serveStatic({ root: staticDir })));
 }
 
 const port = Number(process.env.PORT ?? 3000);
@@ -14,10 +17,12 @@ if (!Number.isInteger(port) || port < 1 || port > 65_535) {
   throw new RangeError(`Invalid PORT: ${process.env.PORT}`);
 }
 const hostname = process.env.HOST ?? "127.0.0.1";
+const db = createDb(process.env.DB_PATH ?? "./airmonitor.sqlite");
+const bindings: Bindings = { readings: createReadingsRepository(db) };
 
 serve(
   {
-    fetch: app.fetch,
+    fetch: (request, env) => app.fetch(request, { ...env, ...bindings }),
     port,
     hostname,
     serverOptions: {
