@@ -4,14 +4,21 @@
 
 @theme static {
   --color-*: initial;
-  --color-background: #fff9ed;
-  --color-foreground: #171717;
+  /* Neobrutalism Yellow palette, with series named for their measurements. */
+  --color-background: hsl(54 92% 88%);
+  --color-foreground: #000000;
+  --color-muted-foreground: #525252;
   --color-surface: #ffffff;
   --color-border: var(--color-foreground);
-  --color-primary: #ffdf37;
-  --color-co2: #8bdb81;
-  --color-temperature: #ff8080;
-  --color-humidity: #80caff;
+  --color-primary: #facc00;
+  --color-co2: #00d696;
+  --color-temperature: #ff4d50;
+  --color-humidity: #0099ff;
+  --color-chart-grid: #80808080;
+  --color-chart-line: var(--color-border);
+  --color-chart-cursor: var(--color-foreground);
+  --chart-cursor-dash: 4px 4px;
+  --color-chart-active-dot: var(--color-border);
 
   --spacing: initial;
   --spacing-0: 0px;
@@ -20,12 +27,87 @@
   --spacing-md: 1rem;
   --spacing-lg: 1.5rem;
   --spacing-xl: 2rem;
+  --spacing-press: 4px;
+  --spacing-control: 2.75rem;
+  --spacing-chart: 16rem;
+  --spacing-sparkline: 2.5rem;
+  --container-dashboard: 64rem;
+
+  --font-weight-base: 500;
+  --font-weight-heading: 700;
+  --text-reading: clamp(1.5rem, 5vw, 3rem);
+  --text-reading--line-height: 1;
+  --text-reading--font-weight: var(--font-weight-heading);
 
   --radius-*: initial;
-  --radius-sm: 4px;
-  --radius-md: 8px;
+  --radius-base: 5px;
 
   --shadow-*: initial;
   --shadow-sm: 2px 2px 0 var(--color-border);
-  --shadow-md: 4px 4px 0 var(--color-border);
+  --shadow-md: var(--spacing-press) var(--spacing-press) 0 var(--color-border);
+
+  /* Recharts interpolates the area points when the range changes. */
+  --duration-chart-morph: 1500ms;
+  --ease-chart-morph: ease;
+  --duration-button-press: 120ms;
+  --ease-button-press: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+    border-width: 0;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-weight: var(--font-weight-base);
+  }
+
+  :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: var(--font-weight-heading);
+  }
+
+  button {
+    color: inherit;
+    font: inherit;
+  }
+}
+
+@layer components {
+  .recharts-area-area {
+    @apply stroke-chart-line stroke-2;
+  }
+
+  .recharts-cartesian-axis-tick-value {
+    @apply fill-foreground;
+  }
+}
+
+@utility pressable {
+  cursor: pointer;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-base);
+  box-shadow: var(--shadow-md);
+  transition:
+    translate var(--duration-button-press) var(--ease-button-press),
+    box-shadow var(--duration-button-press) var(--ease-button-press);
+
+  &:active {
+    transition: none;
+    translate: var(--spacing-press) var(--spacing-press);
+    box-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      translate: none;
+    }
+  }
 }

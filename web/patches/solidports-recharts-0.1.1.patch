@@ -1,0 +1,76 @@
+diff --git a/dist/index.jsx b/dist/index.jsx
+--- a/dist/index.jsx
++++ b/dist/index.jsx
+@@ -1089,9 +1089,9 @@
+       target.appendChild(start);
+       target.appendChild(marker);
+-      const dispose = createRoot((d) => {
+-        const content = runWithOwner(owner, () => createMemo(() => props.children));
++      const dispose = runWithOwner(owner, () => createRoot((d) => {
++        const content = createMemo(() => props.children);
+         insert(target, content, marker);
+         return d;
+-      });
++      }));
+       return () => {
+         dispose();
+@@ -14850,5 +14850,5 @@
+     (settings) => {
+       newCtx?.setState((draft) => {
+-        draft.tooltip.settings = settings;
++        Object.assign(draft.tooltip.settings, settings);
+       });
+     }
+@@ -17225,5 +17225,8 @@
+     draft.tooltip.syncInteraction.sourceViewBox = void 0;
+     draft.tooltip.keyboardInteraction.active = false;
+-    draft.tooltip[interaction][trigger] = payload;
++    const state = draft.tooltip[interaction][trigger];
++    const { coordinate, ...fields } = payload;
++    Object.assign(state, fields);
++    if (!isEqual(state.coordinate, coordinate)) state.coordinate = coordinate;
+   });
+ }
+@@ -26058,5 +26061,5 @@
+ }
+ function XAxisImpl(props) {
+-  const [cartesianAxisRef, setCartesianAxisRef] = createSignal15(null);
++  const [cartesianAxisRef, setCartesianAxisRef] = createSignal15(null, { ownedWrite: true });
+   const ctx = useChartStore();
+   const stateCtx = useContext24(RechartsStateContext);
+@@ -26250,5 +26253,5 @@
+ }
+ function YAxisImpl(props) {
+-  const [cartesianAxisRef, setCartesianAxisRef] = createSignal16(null);
++  const [cartesianAxisRef, setCartesianAxisRef] = createSignal16(null, { ownedWrite: true });
+   let labelRef = null;
+   const ctx2 = useChartStore();
+@@ -26743,5 +26746,5 @@
+
+ // src/state/RechartsStateProvider.tsx
+-import { getOwner as getOwner2, untrack as untrack28 } from "solid-js";
++import { getOwner as getOwner2, isDisposed, untrack as untrack28 } from "solid-js";
+
+ // src/state/selectors/selectActivePropsFromChartPointer.ts
+@@ -27147,5 +27150,7 @@
+ // src/state/RechartsStateProvider.tsx
+ function makeAutoInitsetState(state, setStore) {
++  const owner = getOwner2();
+   return ((...args) => {
++    if (owner && isDisposed(owner)) return;
+     if (args.length >= 4) {
+       untrack28(() => {
+@@ -27325,5 +27330,5 @@
+     }),
+     (settings) => {
+-      ctx.setState("eventSettings", settings);
++      if (untrack28(() => !isEqual(ctx.state.eventSettings, settings))) ctx.setState("eventSettings", settings);
+     }
+   );
+@@ -27998,5 +28003,5 @@
+     chartName: props.chartName,
+     defaultTooltipEventType: props.defaultTooltipEventType,
+-    eventEmitter: void 0,
++    eventEmitter: Symbol("rechartsEventEmitter"),
+     tooltipPayloadSearcher: props.tooltipPayloadSearcher,
+     validateTooltipEventTypes: props.validateTooltipEventTypes

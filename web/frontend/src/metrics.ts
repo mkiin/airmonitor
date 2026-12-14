@@ -1,0 +1,40 @@
+export const metrics = ["co2", "temperature", "humidity"] as const;
+export type Metric = (typeof metrics)[number];
+export const labels = { co2: "CO₂", temperature: "Temperature", humidity: "Humidity" };
+export const units = { co2: "ppm", temperature: "°C", humidity: "%" };
+
+export const ranges = ["6h", "24h", "7d", "30d"] as const;
+export type Range = (typeof ranges)[number];
+const minute = 60;
+const hour = 60 * minute;
+const day = 24 * hour;
+
+export const periods = {
+  "6h": { duration: 6 * hour, bucket: 0, label: "" },
+  "24h": { duration: day, bucket: 10 * minute, label: "10 min average" },
+  "7d": { duration: 7 * day, bucket: hour, label: "Hourly average" },
+  "30d": { duration: 30 * day, bucket: 6 * hour, label: "6h average" },
+};
+
+export function formatValue(value: number, metric: Metric) {
+  const digits = metric === "co2" ? 0 : 1;
+  return value.toLocaleString("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
+const date = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+export function formatDate(seconds: number) {
+  return date.format(seconds * 1000);
+}
+
+export function formatTime(seconds: number) {
+  return time.format(seconds * 1000);
+}
+
+export function timestamp(seconds: number) {
+  return `${formatDate(seconds)}, ${formatTime(seconds)}`;
+}
