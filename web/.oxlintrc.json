@@ -1,4 +1,67 @@
 {
   "plugins": ["typescript", "unicorn", "oxc"],
-  "ignorePatterns": ["dist/**"]
+  "ignorePatterns": ["dist/**"],
+  "settings": {
+    "better-tailwindcss": {
+      "entryPoint": "frontend/src/theme.css",
+      "tsconfig": "frontend/tsconfig.json",
+      "selectors": {
+        "extends": [
+          { "kind": "attribute", "name": "^class$", "match": [{ "type": "objectKeys" }] },
+          {
+            "kind": "variable",
+            "name": "^(?:.*Class|class)(?:es|Names?)?$",
+            "match": [{ "type": "strings" }, { "type": "objectKeys" }]
+          }
+        ]
+      }
+    }
+  },
+  "overrides": [
+    {
+      "files": ["frontend/**/*.{js,jsx,ts,tsx}"],
+      "jsPlugins": ["eslint-plugin-better-tailwindcss"],
+      "rules": {
+        "better-tailwindcss/enforce-canonical-classes": [
+          "error",
+          { "collapse": false, "logical": false }
+        ],
+        "better-tailwindcss/enforce-consistent-class-order": ["error", { "order": "strict" }],
+        "better-tailwindcss/enforce-consistent-important-position": "error",
+        "better-tailwindcss/enforce-consistent-line-wrapping": [
+          "error",
+          { "printWidth": 100, "preferSingleLine": true, "strictness": "loose" }
+        ],
+        "better-tailwindcss/enforce-consistent-variable-syntax": "error",
+        "better-tailwindcss/enforce-consistent-variant-order": "error",
+        "better-tailwindcss/enforce-logical-properties": "error",
+        "better-tailwindcss/enforce-shorthand-classes": "error",
+        "better-tailwindcss/no-concatenated-classes": "error",
+        "better-tailwindcss/no-conflicting-classes": "error",
+        "better-tailwindcss/no-deprecated-classes": "error",
+        "better-tailwindcss/no-duplicate-classes": "error",
+        "better-tailwindcss/no-restricted-classes": [
+          "error",
+          {
+            "restrict": [
+              {
+                "pattern": "\\](?!:)|[-/]\\(|-px!?$|(?:^|:)(?:@|@?min-|@?max-)\\[",
+                "message": "Use a named theme utility instead of an arbitrary value or property."
+              },
+              {
+                "pattern": "(?:^|:)!?(?:border(?:-[xytrblse]|-b[se])?|divide-[xy]|(?:inset-)?ring(?:-offset)?|outline|stroke)-(?![012]!?$)\\d",
+                "message": "Use a line width of 0, 1 or 2."
+              },
+              {
+                "pattern": "(?:^|:)!?(?:opacity-|(?:bg|text|border|ring|outline|fill|stroke|shadow|from|via|to)-[\\w-]+/)(?!(?:0|100)!?$)\\d",
+                "message": "Use a theme color instead of a numeric opacity adjustment."
+              }
+            ]
+          }
+        ],
+        "better-tailwindcss/no-unknown-classes": "error",
+        "better-tailwindcss/no-unnecessary-whitespace": "error"
+      }
+    }
+  ]
 }
