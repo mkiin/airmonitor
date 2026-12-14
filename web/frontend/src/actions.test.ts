@@ -26,3 +26,17 @@ it("handles an empty database without requesting history", async () => {
   expect(await getLatestReading(new AbortController().signal)).toBeNull();
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+it("does not request an empty time interval before the first measurement", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  expect(await getReadings({ from: 0, to: 0 }, new AbortController().signal)).toEqual([]);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("keeps unavailable readings distinct from an empty database", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({}, { status: 500 })));
+  const { signal } = new AbortController();
+  await expect(getLatestReading(signal)).rejects.toThrow();
+  await expect(getReadings({ from: 1, to: 2 }, signal)).rejects.toThrow();
+});

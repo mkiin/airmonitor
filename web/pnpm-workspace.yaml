@@ -4,3 +4,7 @@ minimumReleaseAgeExclude:
   - "@hono/cli@1.0.0"
 allowBuilds:
   esbuild: false
+
+# Solid 2.0.5 requires an owner for tooltip roots and safe cleanup of chart refs.
+patchedDependencies:
+  "@solidports/recharts@0.1.1": patches/solidports-recharts-0.1.1.patch

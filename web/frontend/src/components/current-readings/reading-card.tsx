@@ -7,15 +7,15 @@ const activeClasses = { co2: "bg-co2", temperature: "bg-temperature", humidity: 
 
 export function ReadingCard(props: {
   metric: Metric;
+  value: number;
   selected: boolean;
   trend: ReturnType<typeof recentTrend>;
   onSelect: () => void;
 }) {
-  const value = () => props.trend.recent.at(-1)![props.metric];
   const change = createMemo(() => {
     const previous = props.trend.previous;
     if (!previous) return "—";
-    const delta = value() - previous[props.metric];
+    const delta = props.value - previous[props.metric];
     const amount = formatValue(Math.abs(delta), props.metric);
     const sign = Number.parseFloat(amount) === 0 ? "" : delta > 0 ? "+" : "−";
     return `${sign}${amount} ${props.metric === "humidity" ? "pp" : units[props.metric]}`;
@@ -47,7 +47,7 @@ export function ReadingCard(props: {
         </Show>
       </span>
       <span class="flex flex-col gap-xs text-reading tabular-nums sm:flex-row sm:items-baseline">
-        {formatValue(value(), props.metric)}
+        {formatValue(props.value, props.metric)}
         <span class="text-xs sm:text-base">{units[props.metric]}</span>
       </span>
       <span class="flex items-end justify-between gap-xs text-xs">

@@ -8,6 +8,7 @@ export async function getLatestReading(signal: AbortSignal) {
 }
 
 export async function getReadings({ from, to }: { from: number; to: number }, signal: AbortSignal) {
+  if (from === to) return [];
   const response = await client.api.readings.$get(
     { query: { from: String(from), to: String(to) } },
     { init: { signal } },

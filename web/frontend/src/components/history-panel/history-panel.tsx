@@ -1,22 +1,61 @@
-import { createMemo, createSignal, Show } from "solid-js";
+import { createDeferred, createMemo, createSignal, isPending, refresh } from "solid-js";
 import { getReadings } from "@/actions.ts";
-import { RangeChart } from "@/components/range-chart/range-chart.tsx";
 import { RangeSelector } from "@/components/range-selector/range-selector.tsx";
-import { RequestError } from "@/components/request-error/request-error.tsx";
-import { createRequest } from "@/create-request.ts";
+import { ReadingBoundary } from "@/components/reading-boundary/reading-boundary.tsx";
 import { labels, periods, timestamp, units, type Metric, type Range } from "@/metrics.ts";
-import { chartPoints, historyWindow, statistics } from "./aggregate.ts";
-import { ReadingStats } from "./reading-stats.tsx";
+import { keepLastReading } from "@/reading-query.ts";
+import { historyWindow } from "./aggregate.ts";
+import { HistoryView } from "./history-view.tsx";
+
+function HistoryHeader(props: {
+  metric: Metric;
+  requested: Range;
+  displayed?: { range: Range; end: number } | null;
+  stale?: boolean;
+  pending: boolean;
+  onSelect: (range: Range) => void;
+}) {
+  return (
+    <header
+      class="
+        flex flex-col gap-md border-be-2 border-solid border-border p-md
+        sm:flex-row sm:items-center sm:justify-between
+      "
+    >
+      <div aria-live="polite">
+        <h2 id="history" class="m-0 text-lg">
+          {labels[props.metric]} history ({units[props.metric]})
+        </h2>
+        <div class="text-xs text-muted-foreground">
+          {props.displayed && periodLabel(props.displayed.range, props.displayed.end)}
+          {props.pending && " · Updating…"}
+        </div>
+      </div>
+      <RangeSelector
+        selected={props.stale && props.displayed ? props.displayed.range : props.requested}
+        onSelect={props.onSelect}
+      />
+    </header>
+  );
+}
+
+function periodLabel(range: Range, end: number) {
+  const { duration, label } = periods[range];
+  const interval = `${timestamp(end - duration)} – ${timestamp(end)}`;
+  return label ? `${interval} · ${label}` : interval;
+}
 
 export function HistoryPanel(props: { measuredAt: number; metric: Metric }) {
   const [range, setRange] = createSignal<Range>("24h");
-  const end = createMemo(() => props.measuredAt);
-  const history = createRequest(
-    () => ({ range: range(), end: end() }),
-    async ({ range, end }, signal) => ({
-      range,
-      end,
-      rows: await getReadings(historyWindow(end, range), signal),
+  const measuredAt = createMemo(() => props.measuredAt);
+  // Let the selector and metric update immediately, while the chart and its
+  // period label keep using the same completed response.
+  const history = createDeferred(
+    keepLastReading(async (signal) => {
+      const selected = range();
+      const end = measuredAt();
+      const rows = await getReadings(historyWindow(end, selected), signal);
+      return rows.length ? { range: selected, end, rows } : null;
     }),
   );
 
@@ -25,69 +64,27 @@ export function HistoryPanel(props: { measuredAt: number; metric: Metric }) {
       aria-labelledby="history"
       class="rounded-base border-2 border-solid border-border bg-surface shadow-md min-inline-0"
     >
-      <header
-        class="
-          flex flex-col gap-md border-be-2 border-solid border-border p-md
-          sm:flex-row sm:items-center sm:justify-between
-        "
-      >
-        <div aria-live="polite">
-          <h2 id="history" class="m-0 text-lg">
-            {labels[props.metric]} history ({units[props.metric]})
-          </h2>
-          <Show when={history.data()}>
-            {(data) => {
-              const period = () => periods[data().range];
-              return (
-                <div class="text-xs text-muted-foreground">
-                  {timestamp(data().end - period().duration)} – {timestamp(data().end)}
-                  {period().label && ` · ${period().label}`}
-                </div>
-              );
+      <ReadingBoundary
+        source={history}
+        loading="Loading history…"
+        empty="No readings in this range."
+        error={`Unable to load ${range()} history.`}
+        header={(data) => (
+          <HistoryHeader
+            metric={props.metric}
+            requested={range()}
+            displayed={data()?.value}
+            stale={data()?.stale}
+            pending={isPending(data)}
+            onSelect={(next) => {
+              if (data()?.stale && next === range()) void refresh(history);
+              else setRange(next);
             }}
-          </Show>
-        </div>
-        <RangeSelector
-          selected={history.failed() ? (history.data()?.range ?? range()) : range()}
-          onSelect={(next) => {
-            if (history.failed() && next === range()) history.reload();
-            else setRange(next);
-          }}
-        />
-      </header>
-      <Show when={history.failed()}>
-        <RequestError message={`Unable to load ${range()} history.`} onRetry={history.reload} />
-      </Show>
-      <Show
-        when={history.data()}
-        fallback={
-          <Show when={!history.failed()}>
-            <p role="status" class="p-md">
-              Loading history…
-            </p>
-          </Show>
-        }
+          />
+        )}
       >
-        {(data) => {
-          const points = createMemo(() => chartPoints(data().rows, data().range, props.metric));
-          const stats = createMemo(() => statistics(data().rows, props.metric));
-          return (
-            <Show when={stats()} fallback={<p class="p-md">No readings in this range.</p>}>
-              {(summary) => (
-                <>
-                  <RangeChart
-                    points={points()}
-                    end={data().end}
-                    metric={props.metric}
-                    range={data().range}
-                  />
-                  <ReadingStats stats={summary()} metric={props.metric} />
-                </>
-              )}
-            </Show>
-          );
-        }}
-      </Show>
+        {(data) => <HistoryView data={data()} metric={props.metric} />}
+      </ReadingBoundary>
     </section>
   );
 }
