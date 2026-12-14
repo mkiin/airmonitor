@@ -2,6 +2,12 @@ import type { AnimationInterpolateFn, AreaPointItem, AreaProps } from "@solidpor
 
 const morphSegments = 512;
 
+function checkedAt<T>(values: ArrayLike<T>, index: number): T {
+  const value = values[index];
+  if (value === undefined) throw new RangeError(`Missing chart value at index ${index}`);
+  return value;
+}
+
 function mix(a: number | null, b: number | null, t: number) {
   return a === null || b === null ? null : a + (b - a) * t;
 }
@@ -16,26 +22,28 @@ function resample(points: AreaPointItem[], count: number) {
   const weight = new Float64Array(points.length);
   const curve = new Float64Array(points.length);
   for (let i = 1; i < points.length - 1; i++) {
-    const left = points[i - 1]!.y;
-    const center = points[i]!.y;
-    const right = points[i + 1]!.y;
+    const left = checkedAt(points, i - 1).y;
+    const center = checkedAt(points, i).y;
+    const right = checkedAt(points, i + 1).y;
     if (left === null || center === null || right === null) continue;
-    weight[i] = 1 / (4 - weight[i - 1]!);
-    curve[i] = (left - 2 * center + right - curve[i - 1]!) * weight[i]!;
+    const w = 1 / (4 - checkedAt(weight, i - 1));
+    weight[i] = w;
+    curve[i] = (left - 2 * center + right - checkedAt(curve, i - 1)) * w;
   }
   for (let i = points.length - 2; i > 0; i--) {
-    curve[i] = curve[i]! - weight[i]! * curve[i + 1]!;
+    curve[i] = checkedAt(curve, i) - checkedAt(weight, i) * checkedAt(curve, i + 1);
   }
 
   return Array.from({ length: count }, (_, index) => {
     const position = (index * (points.length - 1)) / (count - 1);
     const i = Math.floor(position);
-    const left = points[i]!;
+    const left = checkedAt(points, i);
     if (position === i) return left;
-    const right = points[i + 1]!;
+    const right = checkedAt(points, i + 1);
     const t = position - i;
     const y = mix(left.y, right.y, t);
-    const offset = t * (t - 1) * ((2 - t) * curve[i]! + (1 + t) * curve[i + 1]!);
+    const offset =
+      t * (t - 1) * ((2 - t) * checkedAt(curve, i) + (1 + t) * checkedAt(curve, i + 1));
     return { x: mix(left.x, right.x, t), y: y === null ? null : y + offset };
   });
 }
@@ -56,10 +64,10 @@ export const interpolateArea: AnimationInterpolateFn<AreaPointItem> = (items, t)
   const count = previous.length === next.length ? next.length : morphSegments + 1;
   const start = resample(previous, count);
   const end = resample(next, count);
-  return start.map((from, i) => ({
-    x: mix(from.x, end[i]!.x, t),
-    y: mix(from.y, end[i]!.y, t),
-  }));
+  return start.map((from, i) => {
+    const to = checkedAt(end, i);
+    return { x: mix(from.x, to.x, t), y: mix(from.y, to.y, t) };
+  });
 };
 
 export function chartMorph() {

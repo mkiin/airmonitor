@@ -1,4 +1,3 @@
-import { Show } from "solid-js";
 import { timestamp } from "@/metrics.ts";
 
 export function MonitorHeader(props: { measuredAt?: number }) {
@@ -22,7 +21,7 @@ export function MonitorHeader(props: { measuredAt?: number }) {
         </span>
         AirMonitor
       </h1>
-      <Show when={props.measuredAt !== undefined}>
+      {props.measuredAt !== undefined && (
         <div class="flex items-center gap-xs text-xs sm:gap-sm sm:text-sm">
           <svg
             aria-hidden="true"
@@ -37,12 +36,12 @@ export function MonitorHeader(props: { measuredAt?: number }) {
           <span class="sr-only sm:not-sr-only">Last reading</span>
           <time
             class="font-heading tabular-nums"
-            datetime={new Date(props.measuredAt! * 1000).toISOString()}
+            datetime={new Date(props.measuredAt * 1000).toISOString()}
           >
-            {timestamp(props.measuredAt!)}
+            {timestamp(props.measuredAt)}
           </time>
         </div>
-      </Show>
+      )}
     </header>
   );
 }

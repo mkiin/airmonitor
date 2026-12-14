@@ -1,4 +1,4 @@
-import { createMemo } from "solid-js";
+import { createMemo, Show } from "solid-js";
 import type { Reading } from "@/client.ts";
 import { RangeChart } from "@/components/range-chart/range-chart.tsx";
 import type { Metric, Range } from "@/metrics.ts";
@@ -12,7 +12,9 @@ export function HistoryView(props: { range: Range; end: number; rows: Reading[];
   return (
     <>
       <RangeChart points={points()} end={props.end} metric={props.metric} range={props.range} />
-      <ReadingStats stats={stats()!} metric={props.metric} />
+      <Show when={stats()}>
+        {(summary) => <ReadingStats stats={summary()} metric={props.metric} />}
+      </Show>
     </>
   );
 }

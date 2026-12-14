@@ -29,16 +29,17 @@ export function chartPoints(rows: Reading[], range: Range, metric: Metric) {
 
   const start = end - duration;
   let index = 0;
+  let row = rows[index];
   return Array.from({ length: duration / bucket }, (_, i) => {
     const time = start + (i + 1) * bucket;
     let sum = 0;
     let count = 0;
-    while (index < rows.length && rows[index]!.measuredAt <= time) {
-      const row = rows[index++]!;
+    while (row && row.measuredAt <= time) {
       if (row.measuredAt > time - bucket) {
         sum += row[metric];
         count++;
       }
+      row = rows[++index];
     }
     return { time, value: count ? sum / count : null };
   });

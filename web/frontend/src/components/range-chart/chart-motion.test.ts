@@ -7,15 +7,15 @@ it("keeps every peak at the start of a transition to a shorter series", () => {
     { x: 0, y: 0 },
     { x: 1, y: 10 },
     { x: 2, y: 0 },
-  ];
+  ] as const;
   const end = [
     { x: 0, y: 2 },
     { x: 2, y: 4 },
-  ];
+  ] as const;
   const items: AnimationItem<AreaPointItem>[] = [
-    { status: "removed", prev: start[2]! },
-    { status: "matched", prev: start[0]!, next: end[0]! },
-    { status: "matched", prev: start[1]!, next: end[1]! },
+    { status: "removed", prev: start[2] },
+    { status: "matched", prev: start[0], next: end[0] },
+    { status: "matched", prev: start[1], next: end[1] },
   ];
   expect(interpolateArea(items, 0, "horizontal")).toEqual(start);
   const frame = interpolateArea(items, 0.5, "horizontal");
