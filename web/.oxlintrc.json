@@ -1,6 +1,9 @@
 {
   "plugins": ["typescript", "unicorn", "oxc"],
   "ignorePatterns": ["dist/**"],
+  "rules": {
+    "typescript/no-non-null-assertion": "error"
+  },
   "settings": {
     "better-tailwindcss": {
       "entryPoint": "frontend/src/theme.css",

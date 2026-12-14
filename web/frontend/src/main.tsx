@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import { App } from "@/App.tsx";
+import { App } from "@/app.tsx";
 import "@/theme.css";
 
 const root = document.querySelector("#root");

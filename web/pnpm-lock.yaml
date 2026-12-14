@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@solidports/recharts@0.1.1':
+    hash: 3f786834ca0225b382924ed95b22af41374626674b407fc25b54b0aba449645b
+    path: patches/solidports-recharts-0.1.1.patch
+
 importers:
 
   .:
@@ -19,7 +24,7 @@ importers:
         version: 2.0.5(solid-js@2.0.5)
       '@solidports/recharts':
         specifier: ^0.1.1
-        version: 0.1.1(@solidjs/signals@2.0.5)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
+        version: 0.1.1(patch_hash=3f786834ca0225b382924ed95b22af41374626674b407fc25b54b0aba449645b)(@solidjs/signals@2.0.5)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       drizzle-orm:
         specifier: 1.0.0-rc.6
         version: 1.0.0-rc.6(valibot@1.6.0)
@@ -1841,7 +1846,7 @@ snapshots:
       seroval-plugins: 1.9.0(seroval@1.9.0)
       solid-js: 2.0.5
 
-  '@solidports/recharts@0.1.1(@solidjs/signals@2.0.5)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
+  '@solidports/recharts@0.1.1(patch_hash=3f786834ca0225b382924ed95b22af41374626674b407fc25b54b0aba449645b)(@solidjs/signals@2.0.5)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
     dependencies:
       '@solidjs/signals': 2.0.5
       '@solidjs/web': 2.0.5(solid-js@2.0.5)
