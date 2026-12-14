@@ -9,10 +9,10 @@ const statusByKind = {
   internal: 500,
 } as const;
 
-export const InvalidRange = {
+export const InvalidInput = {
   kind: "invalid",
   code: "VALIDATION_ERROR",
-  message: "Expected from and to in Unix seconds with from < to",
+  message: "Invalid input",
 } as const;
 
 export const ReadingNotFound = {
@@ -27,32 +27,24 @@ export const UnsupportedMethod = {
   message: "Method not allowed",
 } as const;
 
-export const RouteNotFound = {
-  kind: "notFound",
-  code: "ROUTE_NOT_FOUND",
-  message: "Route not found",
-} as const;
-
-type Failure =
-  | typeof InvalidRange
-  | typeof ReadingNotFound
-  | typeof UnsupportedMethod
-  | typeof RouteNotFound;
+type Failure = typeof InvalidInput | typeof ReadingNotFound | typeof UnsupportedMethod;
 
 class ApiError extends Error {
-  readonly failure: Failure;
+  readonly kind: Failure["kind"];
+  readonly code: Failure["code"];
 
-  constructor(failure: Failure) {
-    super(failure.message);
-    this.failure = failure;
+  constructor(failure: Failure, message?: string) {
+    super(message ?? failure.message);
+    this.kind = failure.kind;
+    this.code = failure.code;
   }
 }
 
-export function fail(failure: Failure) {
-  return new ApiError(failure);
+export function fail(failure: Failure, message?: string) {
+  return new ApiError(failure, message);
 }
 
-function errorBody<Code extends string>(code: Code, message: string) {
+export function errorBody<Code extends string>(code: Code, message: string) {
   return { error: { code, message } };
 }
 
@@ -69,7 +61,9 @@ export type FailureResponse<F extends Failure> = ReturnType<
 >;
 
 export const onError: ErrorHandler = (error, c) => {
-  if (error instanceof ApiError) return failureResponse(c, error.failure);
+  if (error instanceof ApiError) {
+    return failureResponse(c, error);
+  }
   if (error instanceof HTTPException) {
     const message = STATUS_CODES[error.status] ?? "Request failed";
     return c.json(errorBody("HTTP_ERROR", message), error.status);

@@ -6,13 +6,13 @@ import { secureHeaders } from "hono/secure-headers";
 import { timeout } from "hono/timeout";
 import * as v from "valibot";
 import {
+  errorBody,
   fail,
   failureResponse,
   type FailureResponse,
-  InvalidRange,
+  InvalidInput,
   onError,
   ReadingNotFound,
-  RouteNotFound,
   UnsupportedMethod,
 } from "./errors.ts";
 import type { ReadingsRepository } from "./repository.ts";
@@ -24,13 +24,10 @@ const allowedMethods = ["GET"];
 const UnixSecondsSchema = v.pipe(v.string(), v.digits(), v.toNumber(), v.safeInteger());
 const GetReadingsQuerySchema = v.pipe(
   v.object({ from: UnixSecondsSchema, to: UnixSecondsSchema }),
-  v.check(({ from, to }) => from < to),
+  v.check(({ from, to }) => from < to, "from must be less than to"),
 );
 
 const app = new Hono<{ Bindings: Bindings }>();
-
-app.onError(onError);
-app.notFound((c) => failureResponse(c, RouteNotFound));
 
 app.use(
   "*",
@@ -63,7 +60,9 @@ const routes = app
   .get("/health", (c) => c.json({ status: "ok" }, 200))
   .get("/readings/latest", (c) => {
     const reading = c.env.readings.findLatest();
-    if (reading === undefined) return failureResponse(c, ReadingNotFound);
+    if (reading === undefined) {
+      return failureResponse(c, ReadingNotFound);
+    }
     return c.json(reading, 200);
   })
   .get(
@@ -71,8 +70,10 @@ const routes = app
     vValidator(
       "query",
       GetReadingsQuerySchema,
-      (result): void | FailureResponse<typeof InvalidRange> => {
-        if (!result.success) throw fail(InvalidRange);
+      (result): void | FailureResponse<typeof InvalidInput> => {
+        if (!result.success) {
+          throw fail(InvalidInput, result.issues[0]?.message);
+        }
       },
     ),
     (c) => {
@@ -80,6 +81,10 @@ const routes = app
       return c.json(c.env.readings.findByRange(from, to), 200);
     },
   );
+
+app.notFound((c) => c.json(errorBody("ROUTE_NOT_FOUND", "ルートが見つかりません"), 404));
+
+app.onError(onError);
 
 export type AppType = typeof routes;
 export default app;

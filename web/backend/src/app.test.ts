@@ -63,7 +63,7 @@ describe("API security controls", () => {
     const res = await app.request("/api/unknown");
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({
-      error: { code: "ROUTE_NOT_FOUND", message: "Route not found" },
+      error: { code: "ROUTE_NOT_FOUND", message: "ルートが見つかりません" },
     });
   });
 
@@ -140,18 +140,16 @@ describe("Readings API", () => {
     },
   );
 
-  it.each(readingsFixture.invalidQueries)("rejects an invalid time range (%s)", async (query) => {
-    const { bindings, repository } = setup();
-    const res = await app.request(`/api/readings?${query}`, {}, bindings);
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Expected from and to in Unix seconds with from < to",
-      },
-    });
-    expect(repository.findByRange).not.toHaveBeenCalled();
-  });
+  it.each(readingsFixture.invalidQueries)(
+    "returns the first validation issue for $query",
+    async ({ query, message }) => {
+      const { bindings, repository } = setup();
+      const res = await app.request(`/api/readings?${query}`, {}, bindings);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: { code: "VALIDATION_ERROR", message } });
+      expect(repository.findByRange).not.toHaveBeenCalled();
+    },
+  );
 
   it("logs unexpected errors without returning database details", async ({ onTestFinished }) => {
     const { bindings, repository } = setup();
