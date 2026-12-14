@@ -1,6 +1,7 @@
 import type { hc, InferResponseType } from "hono/client";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import app, { type AppType, type Bindings } from "./app.ts";
+import { httpFixture, readingsFixture } from "./fixtures.ts";
 import type { Reading, ReadingsRepository } from "./repository.ts";
 
 function setup() {
@@ -37,34 +38,26 @@ describe("API security controls", () => {
     expect(res.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
   });
 
-  it("omits CORS permission for cross-origin reads", async () => {
-    for (const origin of ["http://localhost:5173", "https://evil.example.com", "null"]) {
+  it.each(httpFixture.origins)(
+    "omits CORS permission for reads from $origin",
+    async ({ origin }) => {
       const res = await app.request("/api/health", {
         headers: { Origin: origin },
       });
       expect(res.headers.get("access-control-allow-origin")).toBeNull();
-    }
-  });
-
-  it.each(["HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE", "QUERY"])(
-    "rejects %s under /api",
-    async (method) => {
-      const { bindings, repository } = setup();
-      for (const path of [
-        "/api",
-        "/api/health",
-        "/api/readings",
-        "/api/readings/latest",
-        "/api/unknown",
-      ]) {
-        const res = await app.request(path, { method }, bindings);
-        expect(res.status).toBe(405);
-        expect(res.headers.get("allow")).toBe("GET");
-      }
-      expect(repository.findLatest).not.toHaveBeenCalled();
-      expect(repository.findByRange).not.toHaveBeenCalled();
     },
   );
+
+  it.each(httpFixture.disallowedMethods)("rejects %s under /api", async (method) => {
+    const { bindings, repository } = setup();
+    for (const path of httpFixture.apiPaths) {
+      const res = await app.request(path, { method }, bindings);
+      expect(res.status).toBe(405);
+      expect(res.headers.get("allow")).toBe("GET");
+    }
+    expect(repository.findLatest).not.toHaveBeenCalled();
+    expect(repository.findByRange).not.toHaveBeenCalled();
+  });
 
   it("returns 404 for unknown GET routes under /api", async () => {
     const res = await app.request("/api/unknown");
@@ -78,7 +71,7 @@ describe("API security controls", () => {
     const res = await app.request("/api/readings", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: "x".repeat(16 * 1024 + 1),
+      body: httpFixture.oversizedBody,
     });
     expect(res.status).toBe(405);
     expect(res.headers.get("allow")).toBe("GET");
@@ -87,27 +80,27 @@ describe("API security controls", () => {
     });
   });
 
-  it.each([
-    ["http://localhost:5173", "same-site"],
-    ["https://evil.example.com", "cross-site"],
-  ])("rejects cross-origin form posts from %s", async (origin, site) => {
-    const res = await app.request("/", {
-      method: "POST",
-      headers: {
-        Origin: origin,
-        "Sec-Fetch-Site": site,
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: "a=1",
-    });
-    expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ error: { code: "HTTP_ERROR", message: "Forbidden" } });
-  });
+  it.each(httpFixture.origins)(
+    "rejects cross-origin form posts from $origin",
+    async ({ origin, site }) => {
+      const res = await app.request("/", {
+        method: "POST",
+        headers: {
+          Origin: origin,
+          "Sec-Fetch-Site": site,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: "a=1",
+      });
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: { code: "HTTP_ERROR", message: "Forbidden" } });
+    },
+  );
 
   it("rejects oversized request bodies with 413", async () => {
     const res = await app.request("/", {
       method: "POST",
-      body: "x".repeat(16 * 1024 + 1),
+      body: httpFixture.oversizedBody,
     });
     expect(res.status).toBe(413);
     expect(await res.json()).toEqual({
@@ -125,38 +118,29 @@ describe("Readings API", () => {
     });
   });
 
-  it("returns an empty array when the range has no readings", async () => {
-    const history = await app.request("/api/readings?from=0&to=600", {}, setup().bindings);
-    expect(history.status).toBe(200);
-    expect(await history.json()).toEqual([]);
-  });
-
-  it("uses the injected repository and passes the range in Unix seconds", async () => {
+  it("returns the latest reading from the injected repository", async () => {
     const { bindings, repository } = setup();
-    const row = { measuredAt: 300, co2: 620, temperature: 23.45, humidity: 48.3 };
-    repository.findLatest.mockReturnValue(row);
-    repository.findByRange.mockReturnValue([row]);
+    repository.findLatest.mockReturnValue(readingsFixture.latest);
 
     const latest = await app.request("/api/readings/latest", {}, bindings);
-    const history = await app.request("/api/readings?from=300&to=600", {}, bindings);
     expect(latest.status).toBe(200);
-    expect(await latest.json()).toEqual(row);
-    expect(await history.json()).toEqual([row]);
-    expect(repository.findByRange).toHaveBeenCalledWith(300, 600);
+    expect(await latest.json()).toEqual(readingsFixture.latest);
   });
 
-  it.each([
-    "",
-    "from=1",
-    "from=&to=1",
-    "from=-1&to=2",
-    "from=1e2&to=200",
-    "from=0&from=1&to=2",
-    "from=0.5&to=2",
-    "from=1&to=1",
-    "from=2&to=1",
-    "from=1&to=9007199254740992",
-  ])("rejects an invalid time range (%s)", async (query) => {
+  it.each(readingsFixture.ranges)(
+    "returns readings in [$from, $to)",
+    async ({ from, to, expected }) => {
+      const { bindings, repository } = setup();
+      repository.findByRange.mockReturnValue([...expected]);
+
+      const history = await app.request(`/api/readings?from=${from}&to=${to}`, {}, bindings);
+      expect(history.status).toBe(200);
+      expect(await history.json()).toEqual(expected);
+      expect(repository.findByRange).toHaveBeenCalledWith(from, to);
+    },
+  );
+
+  it.each(readingsFixture.invalidQueries)("rejects an invalid time range (%s)", async (query) => {
     const { bindings, repository } = setup();
     const res = await app.request(`/api/readings?${query}`, {}, bindings);
     expect(res.status).toBe(400);
