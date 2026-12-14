@@ -1,9 +1,10 @@
 import solid from "@solidjs/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
   root: "frontend",
-  plugins: [solid()],
+  plugins: [solid(), tailwindcss()],
   server: {
     proxy: {
       "/api": {

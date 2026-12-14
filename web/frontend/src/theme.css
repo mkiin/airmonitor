@@ -1,0 +1,31 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme static {
+  --color-*: initial;
+  --color-background: #fff9ed;
+  --color-foreground: #171717;
+  --color-surface: #ffffff;
+  --color-border: var(--color-foreground);
+  --color-primary: #ffdf37;
+  --color-co2: #8bdb81;
+  --color-temperature: #ff8080;
+  --color-humidity: #80caff;
+
+  --spacing: initial;
+  --spacing-0: 0px;
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  --shadow-*: initial;
+  --shadow-sm: 2px 2px 0 var(--color-border);
+  --shadow-md: 4px 4px 0 var(--color-border);
+}
