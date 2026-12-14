@@ -5,6 +5,7 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
+    env: { DB_PATH: ":memory:" },
     include: ["{backend,frontend}/src/**/*.test.{ts,tsx}"],
   },
 });

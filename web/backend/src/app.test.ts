@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import app from "./app.ts";
+import { db, readings } from "./db.ts";
 
 describe("API security controls", () => {
   it("serves the health endpoint with strict CSP and framing headers", async () => {
@@ -35,11 +36,22 @@ describe("API security controls", () => {
     }
   });
 
+  it.each(["HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"])(
+    "rejects %s under /api",
+    async (method) => {
+      for (const path of ["/api", "/api/health", "/api/readings", "/api/readings/latest"]) {
+        const res = await app.request(path, { method });
+        expect(res.status).toBe(405);
+        expect(res.headers.get("allow")).toBe("GET");
+      }
+    },
+  );
+
   it.each([
     ["http://localhost:5173", "same-site"],
     ["https://evil.example.com", "cross-site"],
   ])("rejects cross-origin form posts from %s", async (origin, site) => {
-    const res = await app.request("/api/health", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         Origin: origin,
@@ -52,10 +64,50 @@ describe("API security controls", () => {
   });
 
   it("rejects oversized request bodies with 413", async () => {
-    const res = await app.request("/api/health", {
+    const res = await app.request("/", {
       method: "POST",
       body: "x".repeat(16 * 1024 + 1),
     });
     expect(res.status).toBe(413);
+  });
+});
+
+describe("Readings API", () => {
+  beforeEach(() => {
+    expect(db.$client.location()).toBeNull();
+    db.delete(readings).run();
+  });
+
+  it("returns null and an empty history before the first measurement", async () => {
+    const latest = await app.request("/api/readings/latest");
+    const history = await app.request("/api/readings?from=0&to=600");
+    expect(await latest.json()).toBeNull();
+    expect(await history.json()).toEqual([]);
+  });
+
+  it("returns the latest reading and a chronological history in [from, to)", async () => {
+    const first = { measuredAt: 0, co2: 620, temperature: 23.45, humidity: 48.3 };
+    const second = { ...first, measuredAt: 300, co2: 640 };
+    const third = { ...first, measuredAt: 600, co2: 660 };
+    db.insert(readings).values([third, second, first]).run();
+
+    const latest = await app.request("/api/readings/latest");
+    const history = await app.request("/api/readings?from=0&to=600");
+    const middle = await app.request("/api/readings?from=300&to=600");
+    expect(await latest.json()).toEqual(third);
+    expect(await history.json()).toEqual([first, second]);
+    expect(await middle.json()).toEqual([second]);
+  });
+
+  it.each([
+    "",
+    "from=&to=1",
+    "from=0.5&to=2",
+    "from=1&to=1",
+    "from=2&to=1",
+    "from=1&to=9007199254740992",
+  ])("rejects an invalid time range (%s)", async (query) => {
+    const res = await app.request(`/api/readings?${query}`);
+    expect(res.status).toBe(400);
   });
 });
