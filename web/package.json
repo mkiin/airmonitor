@@ -17,11 +17,13 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
+    "@hono/valibot-validator": "^0.6.2",
     "@solidjs/web": "^2.0.5",
     "@solidports/recharts": "^0.1.1",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "^5.0.0",
-    "solid-js": "^2.0.5"
+    "solid-js": "^2.0.5",
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@hono/cli": "^1.0.0",
