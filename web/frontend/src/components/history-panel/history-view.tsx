@@ -5,21 +5,13 @@ import type { Metric, Range } from "@/metrics.ts";
 import { chartPoints, statistics } from "./aggregate.ts";
 import { ReadingStats } from "./reading-stats.tsx";
 
-export function HistoryView(props: {
-  data: { range: Range; end: number; rows: Reading[] };
-  metric: Metric;
-}) {
-  const points = createMemo(() => chartPoints(props.data.rows, props.data.range, props.metric));
-  const stats = createMemo(() => statistics(props.data.rows, props.metric));
+export function HistoryView(props: { range: Range; end: number; rows: Reading[]; metric: Metric }) {
+  const points = createMemo(() => chartPoints(props.rows, props.range, props.metric));
+  const stats = createMemo(() => statistics(props.rows, props.metric));
 
   return (
     <>
-      <RangeChart
-        points={points()}
-        end={props.data.end}
-        metric={props.metric}
-        range={props.data.range}
-      />
+      <RangeChart points={points()} end={props.end} metric={props.metric} range={props.range} />
       <ReadingStats stats={stats()!} metric={props.metric} />
     </>
   );
