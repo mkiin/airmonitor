@@ -6,7 +6,9 @@ import { secureHeaders } from "hono/secure-headers";
 import { timeout } from "hono/timeout";
 import * as v from "valibot";
 import {
+  fail,
   failureResponse,
+  type FailureResponse,
   InvalidRange,
   onError,
   ReadingNotFound,
@@ -66,9 +68,13 @@ const routes = app
   })
   .get(
     "/readings",
-    vValidator("query", GetReadingsQuerySchema, (result, c) => {
-      if (!result.success) return failureResponse(c, InvalidRange);
-    }),
+    vValidator(
+      "query",
+      GetReadingsQuerySchema,
+      (result): void | FailureResponse<typeof InvalidRange> => {
+        if (!result.success) throw fail(InvalidRange);
+      },
+    ),
     (c) => {
       const { from, to } = c.req.valid("query");
       return c.json(c.env.readings.findByRange(from, to), 200);

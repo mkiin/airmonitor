@@ -174,6 +174,8 @@ describe("Readings API", () => {
     type Readings = ReturnType<typeof hc<AppType>>["api"]["readings"];
     type Latest = Readings["latest"]["$get"];
     type History = Readings["$get"];
+    expectTypeOf<Awaited<ReturnType<Latest>>["status"]>().toEqualTypeOf<200 | 404>();
+    expectTypeOf<Awaited<ReturnType<History>>["status"]>().toEqualTypeOf<200 | 400>();
     expectTypeOf<InferResponseType<Latest, 200>>().toEqualTypeOf<Reading>();
     expectTypeOf<InferResponseType<Latest, 404>>().toEqualTypeOf<{
       error: { code: "READING_NOT_FOUND"; message: string };
