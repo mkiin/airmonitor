@@ -4,7 +4,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { except } from "hono/combine";
 import app, { type Bindings } from "./app.ts";
-import { createDb } from "./db.ts";
+import { createDb } from "../../shared/db.ts";
 import { createReadingsRepository } from "./repository.ts";
 
 const staticDir = process.env.STATIC_DIR ?? fileURLToPath(new URL("./public", import.meta.url));

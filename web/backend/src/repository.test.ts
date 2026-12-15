@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDb, readings } from "./db.ts";
+import { createDb, readings } from "../../shared/db.ts";
 import { readingsFixture } from "./fixtures.ts";
 import { createReadingsRepository } from "./repository.ts";
 

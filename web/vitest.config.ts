@@ -5,6 +5,6 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
-    include: ["{backend,frontend}/src/**/*.test.{ts,tsx}"],
+    include: ["{backend,collector,frontend}/src/**/*.test.{ts,tsx}"],
   },
 });
