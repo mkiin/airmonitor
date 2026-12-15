@@ -2,6 +2,9 @@
   "name": "airmonitor-web",
   "private": true,
   "type": "module",
+  "imports": {
+    "#shared/*": "./shared/*"
+  },
   "scripts": {
     "dev:backend": "node --watch backend/src/index.ts",
     "dev:demo": "node backend/src/demo.ts && DB_PATH=./demo.sqlite pnpm dev:backend",

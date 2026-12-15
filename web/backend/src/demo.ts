@@ -1,4 +1,4 @@
-import { createDb, readings } from "../../shared/db.ts";
+import { createDb, readings } from "#shared/db.ts";
 
 const interval = 5 * 60;
 const day = 24 * 60 * 60;

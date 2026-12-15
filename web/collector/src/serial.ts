@@ -1,4 +1,4 @@
-import { type Db, readings } from "../../shared/db.ts";
+import { type Db, readings } from "#shared/db.ts";
 
 // sensor_task.c prints CO₂, temperature and humidity, in that order.
 export function parseReading(line: string) {

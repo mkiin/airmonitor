@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import { expect, it, vi } from "vitest";
-import { createDb, readings } from "../../shared/db.ts";
+import { createDb, readings } from "#shared/db.ts";
 import { collect, parseReading } from "./serial.ts";
 
 it.each([
