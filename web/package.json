@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#frontend/*": "./frontend/src/*",
+    "#backend/*": "./backend/src/*",
     "#shared/*": "./shared/*"
   },
   "scripts": {

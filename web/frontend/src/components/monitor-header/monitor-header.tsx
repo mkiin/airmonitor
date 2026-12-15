@@ -1,4 +1,4 @@
-import { timestamp } from "@/metrics.ts";
+import { timestamp } from "#frontend/metrics.ts";
 
 export function MonitorHeader(props: { measuredAt?: number }) {
   return (

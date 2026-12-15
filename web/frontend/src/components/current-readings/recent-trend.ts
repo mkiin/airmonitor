@@ -1,4 +1,4 @@
-import type { Reading } from "@/client.ts";
+import type { Reading } from "#frontend/client.ts";
 
 const hour = 3600;
 const tolerance = 150;

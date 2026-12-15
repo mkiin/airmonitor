@@ -1,6 +1,6 @@
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "@solidports/recharts";
 import { createMemo, Show } from "solid-js";
-import { formatValue, labels, units, type Metric } from "@/metrics.ts";
+import { formatValue, labels, units, type Metric } from "#frontend/metrics.ts";
 import type { recentTrend } from "./recent-trend.ts";
 
 const activeClasses = { co2: "bg-co2", temperature: "bg-temperature", humidity: "bg-humidity" };

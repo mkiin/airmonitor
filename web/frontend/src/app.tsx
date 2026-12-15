@@ -1,9 +1,9 @@
 import { createMemo, createSignal, Errored, latest, Loading } from "solid-js";
-import { getLatestReading } from "@/actions.ts";
-import { CurrentReadings } from "@/components/current-readings/current-readings.tsx";
-import { HistoryPanel } from "@/components/history-panel/history-panel.tsx";
-import { MonitorHeader } from "@/components/monitor-header/monitor-header.tsx";
-import type { Metric } from "@/metrics.ts";
+import { getLatestReading } from "#frontend/actions.ts";
+import { CurrentReadings } from "#frontend/components/current-readings/current-readings.tsx";
+import { HistoryPanel } from "#frontend/components/history-panel/history-panel.tsx";
+import { MonitorHeader } from "#frontend/components/monitor-header/monitor-header.tsx";
+import type { Metric } from "#frontend/metrics.ts";
 
 export function App() {
   const [metric, setMetric] = createSignal<Metric>("co2");

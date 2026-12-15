@@ -1,5 +1,5 @@
 import { For } from "solid-js";
-import { formatValue, units, type Metric } from "@/metrics.ts";
+import { formatValue, units, type Metric } from "#frontend/metrics.ts";
 import type { statistics } from "./aggregate.ts";
 
 export function ReadingStats(props: {

@@ -1,7 +1,7 @@
 import { createMemo, Show } from "solid-js";
-import type { Reading } from "@/client.ts";
-import { RangeChart } from "@/components/range-chart/range-chart.tsx";
-import type { Metric, Range } from "@/metrics.ts";
+import type { Reading } from "#frontend/client.ts";
+import { RangeChart } from "#frontend/components/range-chart/range-chart.tsx";
+import type { Metric, Range } from "#frontend/metrics.ts";
 import { chartPoints, statistics } from "./aggregate.ts";
 import { ReadingStats } from "./reading-stats.tsx";
 

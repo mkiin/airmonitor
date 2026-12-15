@@ -1,5 +1,5 @@
-import type { Reading } from "@/client.ts";
-import { periods, type Metric, type Range } from "@/metrics.ts";
+import type { Reading } from "#frontend/client.ts";
+import { periods, type Metric, type Range } from "#frontend/metrics.ts";
 
 export function historyWindow(measuredAt: number, range: Range) {
   // The API uses [from, to). Include the last measurement exactly once.

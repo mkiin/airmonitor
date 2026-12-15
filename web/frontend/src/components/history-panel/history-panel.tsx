@@ -1,7 +1,7 @@
 import { createMemo, createSignal, Errored, isPending, latest, Loading, onCleanup } from "solid-js";
-import { getReadings } from "@/actions.ts";
-import { RangeSelector } from "@/components/range-selector/range-selector.tsx";
-import { labels, periods, timestamp, units, type Metric, type Range } from "@/metrics.ts";
+import { getReadings } from "#frontend/actions.ts";
+import { RangeSelector } from "#frontend/components/range-selector/range-selector.tsx";
+import { labels, periods, timestamp, units, type Metric, type Range } from "#frontend/metrics.ts";
 import { historyWindow } from "./aggregate.ts";
 import { HistoryView } from "./history-view.tsx";
 
