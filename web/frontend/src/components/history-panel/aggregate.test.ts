@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { Reading } from "@/client.ts";
+import type { Reading } from "#frontend/client.ts";
 import { chartPoints, historyWindow, statistics } from "./aggregate.ts";
 const reading = (measuredAt: number, co2 = 600): Reading => ({
   measuredAt,

@@ -1,7 +1,7 @@
 import { createMemo, For } from "solid-js";
-import { getReadings } from "@/actions.ts";
-import type { Reading } from "@/client.ts";
-import { metrics, type Metric } from "@/metrics.ts";
+import { getReadings } from "#frontend/actions.ts";
+import type { Reading } from "#frontend/client.ts";
+import { metrics, type Metric } from "#frontend/metrics.ts";
 import { ReadingCard } from "./reading-card.tsx";
 import { recentTrend, trendWindow } from "./recent-trend.ts";
 

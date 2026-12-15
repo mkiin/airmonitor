@@ -1,5 +1,5 @@
 import { and, desc, gte, lt } from "drizzle-orm";
-import { type Db, readings } from "./db.ts";
+import { type Db, readings } from "#shared/db.ts";
 
 export type Reading = typeof readings.$inferSelect;
 

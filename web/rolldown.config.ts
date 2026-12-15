@@ -3,7 +3,7 @@ import { defineConfig } from "rolldown";
 export default defineConfig({
   input: {
     server: "backend/src/index.ts",
-    collect: "backend/src/collect.ts",
+    collect: "collector/src/index.ts",
   },
   platform: "node",
   output: {

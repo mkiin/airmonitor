@@ -18,7 +18,7 @@ import {
   units,
   type Metric,
   type Range,
-} from "@/metrics.ts";
+} from "#frontend/metrics.ts";
 import { chartMorph } from "./chart-motion.ts";
 
 export function RangeChart(props: {

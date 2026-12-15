@@ -1,5 +1,5 @@
 import { For } from "solid-js";
-import { ranges, type Range } from "@/metrics.ts";
+import { ranges, type Range } from "#frontend/metrics.ts";
 
 function RangeButton(props: { range: Range; selected: boolean; onClick: () => void }) {
   return (

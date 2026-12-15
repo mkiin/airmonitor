@@ -1,7 +1,6 @@
 import { Readable } from "node:stream";
 import { expect, it, vi } from "vitest";
-import { createDb } from "./db.ts";
-import { createReadingsRepository } from "./repository.ts";
+import { createDb, readings } from "#shared/db.ts";
 import { collect, parseReading } from "./serial.ts";
 
 it.each([
@@ -38,7 +37,7 @@ it("skips invalid lines, keeps the first reading per second and waits for LF", a
   );
 
   expect(warn.mock.calls).toEqual([["invalid"], ["duplicate", 100], ["invalid"]]);
-  expect(createReadingsRepository(db).findByRange(0, 401)).toEqual([
+  expect(db.select().from(readings).orderBy(readings.measuredAt).all()).toEqual([
     { measuredAt: 100, co2: 620, temperature: 23.45, humidity: 48.3 },
     { measuredAt: 400, co2: 630, temperature: -2.1, humidity: 100 },
   ]);

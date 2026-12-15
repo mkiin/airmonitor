@@ -1,5 +1,5 @@
 import { isAbsolute } from "node:path";
-import { createDb } from "./db.ts";
+import { createDb } from "#shared/db.ts";
 import { collect } from "./serial.ts";
 
 const path = process.env.DB_PATH;

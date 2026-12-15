@@ -1,4 +1,4 @@
-import { client } from "@/client.ts";
+import { client } from "#frontend/client.ts";
 
 export async function getLatestReading() {
   const response = await client.api.readings.latest.$get();

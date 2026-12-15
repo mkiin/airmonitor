@@ -13,9 +13,6 @@ export default defineConfig({
       },
     },
   },
-  resolve: {
-    tsconfigPaths: true,
-  },
   build: {
     outDir: "../dist/public",
     emptyOutDir: true,
