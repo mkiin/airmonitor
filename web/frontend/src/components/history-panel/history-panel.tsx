@@ -13,7 +13,7 @@ function periodLabel(range: Range, end: number) {
 
 export function HistoryPanel(props: { measuredAt: number; metric: Metric }) {
   const [range, setRange] = createSignal<Range>("24h");
-  const rows = createMemo(() => {
+  const readings = createMemo(() => {
     const controller = new AbortController();
     onCleanup(() => controller.abort());
     return getReadings(historyWindow(props.measuredAt, range()), controller.signal);
@@ -55,9 +55,9 @@ export function HistoryPanel(props: { measuredAt: number; metric: Metric }) {
             </p>
           }
         >
-          {rows().length ? (
+          {readings().length ? (
             <HistoryView
-              rows={rows()}
+              readings={readings()}
               range={range()}
               end={props.measuredAt}
               metric={props.metric}

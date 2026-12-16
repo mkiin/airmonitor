@@ -8,12 +8,15 @@ export function trendWindow(measuredAt: number) {
   return { from: Math.max(0, measuredAt - hour - tolerance), to: measuredAt };
 }
 
-export function recentTrend(rows: Reading[], latest: Reading) {
-  const start = latest.measuredAt - hour;
+export function recentTrend(readings: Reading[], latestReading: Reading) {
+  const start = latestReading.measuredAt - hour;
   // Allow for clock jitter, but do not treat a short recording as a full hour.
-  const previous = rows.findLast((row) => row.measuredAt <= start + tolerance);
+  const previousReading = readings.findLast((reading) => reading.measuredAt <= start + tolerance);
   return {
-    recent: [...rows.filter((row) => row.measuredAt >= start), latest],
-    previous: previous && previous.measuredAt >= start - tolerance ? previous : undefined,
+    recentReadings: [...readings.filter((reading) => reading.measuredAt >= start), latestReading],
+    previousReading:
+      previousReading && previousReading.measuredAt >= start - tolerance
+        ? previousReading
+        : undefined,
   };
 }

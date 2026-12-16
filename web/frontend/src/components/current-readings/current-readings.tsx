@@ -6,16 +6,16 @@ import { ReadingCard } from "./reading-card.tsx";
 import { recentTrend, trendWindow } from "./recent-trend.ts";
 
 export function CurrentReadings(props: {
-  latest: Reading;
+  latestReading: Reading;
   metric: Metric;
   onSelect: (metric: Metric) => void;
 }) {
   // The cards can still show the current values without the hourly comparison.
-  const previous = createMemo(
-    () => getReadings(trendWindow(props.latest.measuredAt)).catch(() => []),
+  const readings = createMemo(
+    () => getReadings(trendWindow(props.latestReading.measuredAt)).catch(() => []),
     { loadingValue: [] },
   );
-  const trend = createMemo(() => recentTrend(previous(), props.latest));
+  const trend = createMemo(() => recentTrend(readings(), props.latestReading));
 
   return (
     <section aria-label="Latest readings" class="grid grid-cols-3 gap-sm sm:gap-md">
@@ -23,7 +23,7 @@ export function CurrentReadings(props: {
         {(key) => (
           <ReadingCard
             metric={key}
-            value={props.latest[key]}
+            value={props.latestReading[key]}
             selected={props.metric === key}
             trend={trend()}
             onSelect={() => props.onSelect(key)}
