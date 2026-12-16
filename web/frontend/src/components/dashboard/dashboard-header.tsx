@@ -1,6 +1,6 @@
 import { timestamp } from "#frontend/metrics.ts";
 
-export function MonitorHeader(props: { measuredAt?: number }) {
+export function DashboardHeader(props: { measuredAt?: number }) {
   return (
     <header class="flex flex-wrap items-center justify-between gap-sm">
       <h1 class="m-0 flex items-center gap-sm text-lg tracking-tight sm:text-2xl">

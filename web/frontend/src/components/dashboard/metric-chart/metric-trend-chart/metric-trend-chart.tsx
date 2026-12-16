@@ -7,7 +7,9 @@ import {
   XAxis,
   YAxis,
 } from "@solidports/recharts";
-import { createMemo, Show } from "solid-js";
+import { createMemo, Show, useContext } from "solid-js";
+import type { Reading } from "#frontend/client.ts";
+import { MetricContext } from "#frontend/components/dashboard/metric-context.ts";
 import {
   formatDate,
   formatTime,
@@ -16,27 +18,18 @@ import {
   periods,
   timestamp,
   units,
-  type Metric,
   type Range,
 } from "#frontend/metrics.ts";
+import { buildChartData, buildTicks } from "./chart-data.ts";
 import { chartMorph } from "./chart-motion.ts";
 
-export function RangeChart(props: {
-  chartData: { time: number; value: number | null }[];
-  end: number;
-  metric: Metric;
-  range: Range;
-}) {
+export function MetricTrendChart(props: { readings: Reading[]; end: number; range: Range }) {
+  const [metric] = useContext(MetricContext);
+  const chartData = createMemo(() => buildChartData(props.readings, props.range, metric()));
   const period = () => periods[props.range];
-  const ticks = createMemo(() => {
-    const steps = props.range === "7d" ? 7 : 6;
-    const step = period().duration / steps;
-    return Array.from({ length: steps + 1 }, (_, i) => props.end - (steps - i) * step);
-  });
+  const ticks = createMemo(() => buildTicks(props.range, props.end));
   const hasTrend = createMemo(() =>
-    props.chartData.some(
-      (point, i, series) => point.value !== null && series[i + 1]?.value != null,
-    ),
+    chartData().some((point, i, series) => point.value !== null && series[i + 1]?.value != null),
   );
   const motion = chartMorph();
   return (
@@ -50,7 +43,7 @@ export function RangeChart(props: {
         }
       >
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={props.chartData}>
+          <AreaChart data={chartData()}>
             <CartesianGrid vertical={false} stroke="var(--color-chart-grid)" />
             <XAxis
               type="number"
@@ -82,8 +75,8 @@ export function RangeChart(props: {
               itemStyle={{ color: "var(--color-foreground)" }}
               labelFormatter={(value) => timestamp(Number(value))}
               formatter={(value) => [
-                `${formatValue(Number(value), props.metric)} ${units[props.metric]}`,
-                period().label || labels[props.metric],
+                `${formatValue(Number(value), metric())} ${units[metric()]}`,
+                period().label || labels[metric()],
               ]}
             />
             <Area
@@ -93,7 +86,7 @@ export function RangeChart(props: {
               stroke="var(--color-chart-line)"
               strokeWidth={2}
               activeDot={{ fill: "var(--color-chart-active-dot)" }}
-              fill={`var(--color-${props.metric})`}
+              fill={`var(--color-${metric()})`}
               fillOpacity={1}
             />
           </AreaChart>

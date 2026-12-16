@@ -1,9 +1,10 @@
-import { createMemo, createSignal, Errored, isPending, latest, Loading, onCleanup } from "solid-js";
+import { createMemo, createSignal, Errored, Loading, onCleanup, useContext } from "solid-js";
 import { getReadings } from "#frontend/actions.ts";
-import { RangeSelector } from "#frontend/components/range-selector/range-selector.tsx";
-import { labels, periods, timestamp, units, type Metric, type Range } from "#frontend/metrics.ts";
-import { historyWindow } from "./aggregate.ts";
-import { HistoryView } from "./history-view.tsx";
+import { MetricContext } from "#frontend/components/dashboard/metric-context.ts";
+import { historyWindow, labels, periods, timestamp, type Range } from "#frontend/metrics.ts";
+import { MetricTrendChart } from "./metric-trend-chart/metric-trend-chart.tsx";
+import { ReadingStatistics } from "./reading-statistics/reading-statistics.tsx";
+import { TimeRangeSelector } from "./time-range-selector.tsx";
 
 function periodLabel(range: Range, end: number) {
   const { duration, label } = periods[range];
@@ -11,7 +12,8 @@ function periodLabel(range: Range, end: number) {
   return label ? `${interval} · ${label}` : interval;
 }
 
-export function HistoryPanel(props: { measuredAt: number; metric: Metric }) {
+export function MetricChartPanel(props: { measuredAt: number }) {
+  const [metric] = useContext(MetricContext);
   const [range, setRange] = createSignal<Range>("24h");
   const readings = createMemo(() => {
     const controller = new AbortController();
@@ -21,7 +23,7 @@ export function HistoryPanel(props: { measuredAt: number; metric: Metric }) {
 
   return (
     <section
-      aria-labelledby="history"
+      aria-labelledby="metric-chart"
       class="rounded-base border-2 border-solid border-border bg-surface shadow-md min-inline-0"
     >
       <header
@@ -31,15 +33,14 @@ export function HistoryPanel(props: { measuredAt: number; metric: Metric }) {
         "
       >
         <div aria-live="polite">
-          <h2 id="history" class="m-0 text-lg">
-            {labels[props.metric]} history ({units[props.metric]})
+          <h2 id="metric-chart" class="m-0 text-lg">
+            {labels[metric()]}
           </h2>
-          <div class="text-xs text-muted-foreground">
+          <span class="text-xs text-muted-foreground">
             {periodLabel(range(), props.measuredAt)}
-            {isPending(range) && " · Updating…"}
-          </div>
+          </span>
         </div>
-        <RangeSelector selected={latest(range)} onSelect={setRange} />
+        <TimeRangeSelector selected={range()} onSelect={setRange} />
       </header>
       <Errored
         fallback={
@@ -49,19 +50,21 @@ export function HistoryPanel(props: { measuredAt: number; metric: Metric }) {
         }
       >
         <Loading
+          on={range()}
           fallback={
-            <p role="status" class="p-md">
+            <p
+              role="status"
+              class="m-0 grid place-items-center text-sm text-muted-foreground block-chart"
+            >
               Loading history…
             </p>
           }
         >
           {readings().length ? (
-            <HistoryView
-              readings={readings()}
-              range={range()}
-              end={props.measuredAt}
-              metric={props.metric}
-            />
+            <>
+              <MetricTrendChart readings={readings()} range={range()} end={props.measuredAt} />
+              <ReadingStatistics readings={readings()} />
+            </>
           ) : (
             <p role="status" class="p-md">
               No readings in this range.
