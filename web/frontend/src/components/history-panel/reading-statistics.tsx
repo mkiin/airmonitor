@@ -1,9 +1,9 @@
 import { For } from "solid-js";
 import { formatValue, units, type Metric } from "#frontend/metrics.ts";
-import type { statistics } from "./aggregate.ts";
+import type { calculateStatistics } from "./aggregate.ts";
 
-export function ReadingStats(props: {
-  stats: NonNullable<ReturnType<typeof statistics>>;
+export function ReadingStatistics(props: {
+  statistics: NonNullable<ReturnType<typeof calculateStatistics>>;
   metric: Metric;
 }) {
   return (
@@ -22,7 +22,7 @@ export function ReadingStats(props: {
           >
             <dt class="text-xs capitalize sm:text-sm">{key}</dt>
             <dd class="m-0 text-base font-heading tabular-nums sm:text-xl">
-              {formatValue(props.stats[key], props.metric)}{" "}
+              {formatValue(props.statistics[key], props.metric)}{" "}
               <span class="text-xs font-base">{units[props.metric]}</span>
             </dd>
           </div>

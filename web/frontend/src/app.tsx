@@ -7,18 +7,18 @@ import type { Metric } from "#frontend/metrics.ts";
 
 export function App() {
   const [metric, setMetric] = createSignal<Metric>("co2");
-  const reading = createMemo(getLatestReading);
+  const latestReading = createMemo(getLatestReading);
   // Metric switches use local data even while a different range is loading.
   const selectedMetric = () => latest(metric);
 
   const dashboard = () => {
-    const sample = reading();
-    if (!sample) return <p role="status">No readings yet.</p>;
+    const reading = latestReading();
+    if (!reading) return <p role="status">No readings yet.</p>;
 
     return (
       <>
-        <CurrentReadings latest={sample} metric={selectedMetric()} onSelect={setMetric} />
-        <HistoryPanel measuredAt={sample.measuredAt} metric={selectedMetric()} />
+        <CurrentReadings latestReading={reading} metric={selectedMetric()} onSelect={setMetric} />
+        <HistoryPanel measuredAt={reading.measuredAt} metric={selectedMetric()} />
       </>
     );
   };
@@ -27,7 +27,7 @@ export function App() {
     <main class="mx-auto grid gap-md p-md max-inline-dashboard sm:gap-lg sm:p-lg">
       <Errored fallback={<p role="alert">Unable to load readings.</p>}>
         <Loading fallback={<p role="status">Loading readings…</p>}>
-          <MonitorHeader measuredAt={reading()?.measuredAt} />
+          <MonitorHeader measuredAt={latestReading()?.measuredAt} />
           {dashboard()}
         </Loading>
       </Errored>

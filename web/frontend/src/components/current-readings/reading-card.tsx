@@ -13,9 +13,9 @@ export function ReadingCard(props: {
   onSelect: () => void;
 }) {
   const change = createMemo(() => {
-    const previous = props.trend.previous;
-    if (!previous) return "—";
-    const delta = props.value - previous[props.metric];
+    const previousReading = props.trend.previousReading;
+    if (!previousReading) return "—";
+    const delta = props.value - previousReading[props.metric];
     const amount = formatValue(Math.abs(delta), props.metric);
     const sign = Number.parseFloat(amount) === 0 ? "" : delta > 0 ? "+" : "−";
     return `${sign}${amount} ${props.metric === "humidity" ? "pp" : units[props.metric]}`;
@@ -57,7 +57,7 @@ export function ReadingCard(props: {
         <span aria-hidden="true" class="hidden block-sparkline inline-2/5 min-inline-0 sm:block">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
-              data={props.trend.recent}
+              data={props.trend.recentReadings}
               accessibilityLayer={false}
               margin={{ top: 2, left: 2, bottom: 2, right: 2 }}
             >

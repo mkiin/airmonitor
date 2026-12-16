@@ -4,15 +4,15 @@ import { getLatestReading, getReadings } from "./actions.ts";
 afterEach(() => vi.unstubAllGlobals());
 
 it("passes time bounds and the abort signal to the RPC client", async () => {
-  const latest = { measuredAt: 123456, co2: 600, temperature: 22.5, humidity: 50 };
+  const latestReading = { measuredAt: 123456, co2: 600, temperature: 22.5, humidity: 50 };
   const fetch = vi
     .fn()
-    .mockResolvedValueOnce(Response.json(latest))
-    .mockResolvedValueOnce(Response.json([latest]));
+    .mockResolvedValueOnce(Response.json(latestReading))
+    .mockResolvedValueOnce(Response.json([latestReading]));
   vi.stubGlobal("fetch", fetch);
   const signal = new AbortController().signal;
-  expect(await getLatestReading()).toEqual(latest);
-  expect(await getReadings({ from: 101857, to: 123457 }, signal)).toEqual([latest]);
+  expect(await getLatestReading()).toEqual(latestReading);
+  expect(await getReadings({ from: 101857, to: 123457 }, signal)).toEqual([latestReading]);
   expect(fetch).toHaveBeenNthCalledWith(
     2,
     "/api/readings?from=101857&to=123457",

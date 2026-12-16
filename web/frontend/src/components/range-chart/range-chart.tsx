@@ -22,7 +22,7 @@ import {
 import { chartMorph } from "./chart-motion.ts";
 
 export function RangeChart(props: {
-  points: { time: number; value: number | null }[];
+  chartData: { time: number; value: number | null }[];
   end: number;
   metric: Metric;
   range: Range;
@@ -34,7 +34,9 @@ export function RangeChart(props: {
     return Array.from({ length: steps + 1 }, (_, i) => props.end - (steps - i) * step);
   });
   const hasTrend = createMemo(() =>
-    props.points.some((point, i, series) => point.value !== null && series[i + 1]?.value != null),
+    props.chartData.some(
+      (point, i, series) => point.value !== null && series[i + 1]?.value != null,
+    ),
   );
   const motion = chartMorph();
   return (
@@ -48,7 +50,7 @@ export function RangeChart(props: {
         }
       >
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={props.points}>
+          <AreaChart data={props.chartData}>
             <CartesianGrid vertical={false} stroke="var(--color-chart-grid)" />
             <XAxis
               type="number"
