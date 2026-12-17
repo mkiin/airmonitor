@@ -9,12 +9,18 @@ const minute = 60;
 const hour = 60 * minute;
 const day = 24 * hour;
 
-export const periods = {
+export const rangeConfigs = {
   "6h": { duration: 6 * hour, bucket: 0, label: "" },
   "24h": { duration: day, bucket: 10 * minute, label: "10 min average" },
   "7d": { duration: 7 * day, bucket: hour, label: "Hourly average" },
   "30d": { duration: 30 * day, bucket: 6 * hour, label: "6h average" },
 };
+
+export function historyWindow(measuredAt: number, range: Range) {
+  // The API uses [from, to). Include the last measurement exactly once.
+  const to = measuredAt + 1;
+  return { from: Math.max(0, to - rangeConfigs[range].duration), to };
+}
 
 export function formatValue(value: number, metric: Metric) {
   const digits = metric === "co2" ? 0 : 1;
@@ -37,4 +43,10 @@ export function formatTime(seconds: number) {
 
 export function timestamp(seconds: number) {
   return `${formatDate(seconds)}, ${formatTime(seconds)}`;
+}
+
+export function formatChange(delta: number, metric: Metric) {
+  const amount = formatValue(Math.abs(delta), metric);
+  const sign = Number.parseFloat(amount) === 0 ? "" : delta > 0 ? "+" : "−";
+  return `${sign}${amount} ${metric === "humidity" ? "pp" : units[metric]}`;
 }

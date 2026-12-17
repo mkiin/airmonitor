@@ -18,7 +18,7 @@ function RangeButton(props: { range: Range; selected: boolean; onClick: () => vo
   );
 }
 
-export function RangeSelector(props: { selected: Range; onSelect: (range: Range) => void }) {
+export function TimeRangeSelector(props: { selected: Range; onSelect: (range: Range) => void }) {
   return (
     <div role="group" aria-label="Time range" class="grid grid-cols-4 gap-sm">
       <For each={ranges}>

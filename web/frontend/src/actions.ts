@@ -19,3 +19,14 @@ export async function getReadings(
   if (!response.ok) throw new Error("Could not load reading history.");
   return response.json();
 }
+
+export async function getPreviousReading(measuredAt: number) {
+  const hourAgo = measuredAt - 3600;
+  const tolerance = 150;
+  // The API excludes "to". Include both ends of the clock jitter window.
+  const readings = await getReadings({
+    from: Math.max(0, hourAgo - tolerance),
+    to: Math.max(0, hourAgo + tolerance + 1),
+  });
+  return readings.at(-1) ?? null;
+}

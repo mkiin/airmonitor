@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Reading } from "#frontend/client.ts";
-import { buildChartData, calculateStatistics, historyWindow } from "./aggregate.ts";
+import { buildChartData, buildTicks } from "./chart-data.ts";
 
 const createReading = (measuredAt: number, co2 = 600): Reading => ({
   measuredAt,
@@ -31,22 +31,22 @@ it.each([
   });
 });
 
-it("omits both chart data and statistics for an empty range", () => {
+it("omits chart data for an empty range", () => {
   expect(buildChartData([], "24h", "co2")).toEqual([]);
-  expect(calculateStatistics([], "co2")).toBeNull();
 });
 
-it("leaves gaps in the chart and calculates statistics from the original readings", () => {
+it("leaves gaps in the chart when an interval has no readings", () => {
   const readings = [createReading(3600, 450), createReading(8000, 600), createReading(10800, 1200)];
   expect(buildChartData(readings, "7d", "co2").slice(-3)).toEqual([
     { time: 3600, value: 450 },
     { time: 7200, value: null },
     { time: 10800, value: 900 },
   ]);
-  expect(calculateStatistics(readings, "co2")).toEqual({ min: 450, avg: 750, max: 1200 });
 });
 
-it("includes the last reading and excludes the preceding range boundary", () => {
-  expect(historyWindow(123456, "6h")).toEqual({ from: 101857, to: 123457 });
-  expect(historyWindow(0, "30d")).toEqual({ from: 0, to: 1 });
+it("aligns the ticks with the latest reading and uses a tick per day for a week", () => {
+  const day = 86400;
+  const end = 10 * day;
+  expect(buildTicks("7d", end)).toEqual(Array.from({ length: 8 }, (_, i) => (i + 3) * day));
+  expect(buildTicks("6h", end)).toEqual(Array.from({ length: 7 }, (_, i) => end - (6 - i) * 3600));
 });
