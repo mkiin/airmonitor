@@ -9,7 +9,7 @@ const minute = 60;
 const hour = 60 * minute;
 const day = 24 * hour;
 
-export const periods = {
+export const rangeConfigs = {
   "6h": { duration: 6 * hour, bucket: 0, label: "" },
   "24h": { duration: day, bucket: 10 * minute, label: "10 min average" },
   "7d": { duration: 7 * day, bucket: hour, label: "Hourly average" },
@@ -19,7 +19,7 @@ export const periods = {
 export function historyWindow(measuredAt: number, range: Range) {
   // The API uses [from, to). Include the last measurement exactly once.
   const to = measuredAt + 1;
-  return { from: Math.max(0, to - periods[range].duration), to };
+  return { from: Math.max(0, to - rangeConfigs[range].duration), to };
 }
 
 export function formatValue(value: number, metric: Metric) {

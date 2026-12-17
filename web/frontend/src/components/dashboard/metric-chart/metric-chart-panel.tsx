@@ -1,13 +1,13 @@
 import { createMemo, createSignal, Errored, Loading, onCleanup, useContext } from "solid-js";
 import { getReadings } from "#frontend/actions.ts";
 import { MetricContext } from "#frontend/components/dashboard/metric-context.ts";
-import { historyWindow, labels, periods, timestamp, type Range } from "#frontend/metrics.ts";
+import { historyWindow, labels, rangeConfigs, timestamp, type Range } from "#frontend/metrics.ts";
 import { MetricTrendChart } from "./metric-trend-chart/metric-trend-chart.tsx";
 import { ReadingStatistics } from "./reading-statistics/reading-statistics.tsx";
 import { TimeRangeSelector } from "./time-range-selector.tsx";
 
-function periodLabel(range: Range, end: number) {
-  const { duration, label } = periods[range];
+function formatRangeLabel(range: Range, end: number) {
+  const { duration, label } = rangeConfigs[range];
   const interval = `${timestamp(end - duration)} – ${timestamp(end)}`;
   return label ? `${interval} · ${label}` : interval;
 }
@@ -37,7 +37,7 @@ export function MetricChartPanel(props: { measuredAt: number }) {
             {labels[metric()]}
           </h2>
           <span class="text-xs text-muted-foreground">
-            {periodLabel(range(), props.measuredAt)}
+            {formatRangeLabel(range(), props.measuredAt)}
           </span>
         </div>
         <TimeRangeSelector selected={range()} onSelect={setRange} />

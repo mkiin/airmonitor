@@ -15,7 +15,7 @@ import {
   formatTime,
   formatValue,
   labels,
-  periods,
+  rangeConfigs,
   timestamp,
   units,
   type Range,
@@ -26,7 +26,7 @@ import { chartMorph } from "./chart-motion.ts";
 export function MetricTrendChart(props: { readings: Reading[]; end: number; range: Range }) {
   const [metric] = useContext(MetricContext);
   const chartData = createMemo(() => buildChartData(props.readings, props.range, metric()));
-  const period = () => periods[props.range];
+  const rangeConfig = () => rangeConfigs[props.range];
   const ticks = createMemo(() => buildTicks(props.range, props.end));
   const hasTrend = createMemo(() =>
     chartData().some((point, i, series) => point.value !== null && series[i + 1]?.value != null),
@@ -48,7 +48,7 @@ export function MetricTrendChart(props: { readings: Reading[]; end: number; rang
             <XAxis
               type="number"
               dataKey="time"
-              domain={[props.end - period().duration, props.end]}
+              domain={[props.end - rangeConfig().duration, props.end]}
               ticks={ticks()}
               interval="preserveStartEnd"
               tickFormatter={
@@ -76,7 +76,7 @@ export function MetricTrendChart(props: { readings: Reading[]; end: number; rang
               labelFormatter={(value) => timestamp(Number(value))}
               formatter={(value) => [
                 `${formatValue(Number(value), metric())} ${units[metric()]}`,
-                period().label || labels[metric()],
+                rangeConfig().label || labels[metric()],
               ]}
             />
             <Area

@@ -1,11 +1,11 @@
 import type { Reading } from "#frontend/client.ts";
-import { periods, type Metric, type Range } from "#frontend/metrics.ts";
+import { rangeConfigs, type Metric, type Range } from "#frontend/metrics.ts";
 
 // Anchor time windows to the latest reading, even when there are gaps.
 export function buildChartData(readings: Reading[], range: Range, metric: Metric) {
   const end = readings.at(-1)?.measuredAt;
   if (end === undefined) return [];
-  const { duration, bucket } = periods[range];
+  const { duration, bucket } = rangeConfigs[range];
   if (!bucket) {
     return readings.map((reading) => ({ time: reading.measuredAt, value: reading[metric] }));
   }
@@ -30,6 +30,6 @@ export function buildChartData(readings: Reading[], range: Range, metric: Metric
 
 export function buildTicks(range: Range, end: number) {
   const steps = range === "7d" ? 7 : 6;
-  const step = periods[range].duration / steps;
+  const step = rangeConfigs[range].duration / steps;
   return Array.from({ length: steps + 1 }, (_, i) => end - (steps - i) * step);
 }
